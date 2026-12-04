@@ -70,7 +70,7 @@ theorem step_danglingRef_source (m : Machine) (loc : Loc) :
     revert hstep; split <;> (intro h; simp at h)
   | branch c l1 l2 =>
     exfalso; simp only [step, hs] at hstep
-    revert hstep; split <;> try split <;> try split
+    revert hstep; split <;> try split
     all_goals (intro h; simp at h)
   | abort msg =>
     exfalso; simp only [step, hs] at hstep; simp at hstep
@@ -81,11 +81,11 @@ theorem step_danglingRef_source (m : Machine) (loc : Loc) :
     revert hstep; split <;> (intro h; simp at h)
   | unpack fields src cont =>
     exfalso; simp only [step, hs] at hstep
-    revert hstep; split <;> try split
+    revert hstep; split
     all_goals (intro h; simp at h)
   | call results fname args cont =>
     exfalso; simp only [step, hs] at hstep
-    revert hstep; split <;> try split <;> try split <;> try split <;> try split
+    revert hstep; split <;> try split <;> try split <;> try split
     all_goals (intro h; simp at h)
   | unpackVariant vname fields src cont =>
     right; right; right; right; right; right; right
@@ -140,11 +140,11 @@ theorem step_danglingRef_source (m : Machine) (loc : Loc) :
       revert hstep; cases u <;> simp only [] <;> split <;> (intro h; simp at h)
     | borrowField src bt field =>
       exfalso; simp only [step, hs] at hstep
-      revert hstep; split <;> try split
+      revert hstep; split
       all_goals (intro h; simp at h)
     | borrowMutField src bt field =>
       exfalso; simp only [step, hs] at hstep
-      revert hstep; split <;> try split
+      revert hstep; split
       all_goals (intro h; simp at h)
     | readRef src =>
       simp only [step, hs] at hstep
@@ -186,7 +186,7 @@ theorem step_danglingRef_source (m : Machine) (loc : Loc) :
         · intro h; cases h
     | binop op a b =>
       exfalso; simp only [step, hs] at hstep
-      revert hstep; split <;> try split <;> try split
+      revert hstep; split <;> try split
       all_goals (intro h; cases h)
     | vecPack _ _ =>
       exfalso; simp only [step, hs] at hstep

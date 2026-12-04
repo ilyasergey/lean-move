@@ -282,7 +282,7 @@ private lemma VarEnvSubstEquiv_lookup_invalid (σ : Aref → Aref) (ve1 ve2 : Va
     obtain ⟨isv2, τ2, ms2⟩ := val2
     simp only [hk2] at hve
     cases isv2 with
-    | invalidVar => simp_all
+    | invalidVar => exact ⟨.invalidVar, τ2, by simp [hve.2], hve.1⟩
     | validVar =>
       obtain ⟨⟨bt, hτ1, hτ2⟩, hms⟩ := hve
       subst hτ1; subst hτ2
@@ -889,7 +889,7 @@ private lemma extendSubst_id (σ : Aref → Aref) (t t' : Aref)
   intro r hr
   obtain ⟨n, hn⟩ := ht_refid
   have hrt : r ≠ t := by subst hn; exact fun h => hr n h
-  simp only [extendSubst, if_neg hrt]
+  simp only [extendSubst, ite_eq_right hrt]
   exact hid r hr
 
 /-- VarEnvSubstEquiv is preserved by extendSubst when t doesn't appear in varEnv refs -/
@@ -923,7 +923,7 @@ private lemma VarEnvSubstEquiv_extend (σ : Aref → Aref) (t t' : Aref)
       | ref bt s bk =>
         simp only [applySubstMoveType] at hτ ⊢
         have hst : s ≠ t := ht_fresh_ve k bt s bk ms1 hk1
-        simp only [extendSubst, if_neg hst]; exact hτ
+        simp only [extendSubst, ite_eq_right hst]; exact hτ
 
 /-- SiteEnvSubstEquiv for insert of ref type with extendSubst -/
 private lemma SiteEnvSubstEquiv_extend_insert_ref (σ : Aref → Aref) (t t' : Aref)
@@ -957,7 +957,7 @@ private lemma SiteEnvSubstEquiv_extend_insert_ref (σ : Aref → Aref) (t t' : A
         | ref bt r bk' =>
           simp only [applySubstMoveType] at hse ⊢
           have hrt : r ≠ t := ht_fresh_se k bt r bk' hk1
-          simp only [extendSubst, if_neg hrt]
+          simp only [extendSubst, ite_eq_right hrt]
           exact hse
 
 /-- extendSubst is injective on extended refs when t' is fresh in env -/
@@ -968,7 +968,7 @@ private lemma extendSubst_injective (σ : Aref → Aref) (t t' : Aref) (refs : L
     ∀ u v, u ∈ (if t ∉ refs then t :: refs else refs) →
            v ∈ (if t ∉ refs then t :: refs else refs) →
            extendSubst σ t t' u = extendSubst σ t t' v → u = v := by
-  rw [if_pos ht_not_in]
+  rw [ite_eq_left ht_not_in]
   intro u v hu hv heq
   rcases List.mem_cons.mp hu with hut | hu'
   · -- hut : u = t
@@ -976,20 +976,20 @@ private lemma extendSubst_injective (σ : Aref → Aref) (t t' : Aref) (refs : L
     · exact hut.trans hvt.symm
     · have hvne : v ≠ t := fun h => ht_not_in (h ▸ hv')
       have h1 : extendSubst σ t t' u = t' := by rw [hut]; simp [extendSubst]
-      have h2 : extendSubst σ t t' v = σ v := by simp only [extendSubst, if_neg hvne]
+      have h2 : extendSubst σ t t' v = σ v := by simp only [extendSubst, ite_eq_right hvne]
       rw [h1, h2] at heq
       exact absurd (heq ▸ List.mem_map_of_mem (f := σ) hv') ht'_not_in_mapped
   · -- hu' : u ∈ refs
     have hune : u ≠ t := fun h => ht_not_in (h ▸ hu')
     rcases List.mem_cons.mp hv with hvt | hv'
     · -- hvt : v = t
-      have h1 : extendSubst σ t t' u = σ u := by simp only [extendSubst, if_neg hune]
+      have h1 : extendSubst σ t t' u = σ u := by simp only [extendSubst, ite_eq_right hune]
       have h2 : extendSubst σ t t' v = t' := by rw [hvt]; simp [extendSubst]
       rw [h1, h2] at heq
       exact absurd (heq.symm ▸ List.mem_map_of_mem (f := σ) hu') ht'_not_in_mapped
     · -- hv' : v ∈ refs
       have hvne : v ≠ t := fun h => ht_not_in (h ▸ hv')
-      simp only [extendSubst, if_neg hune, if_neg hvne] at heq
+      simp only [extendSubst, ite_eq_right hune, ite_eq_right hvne] at heq
       exact hinj u v hu' hv' heq
 
 /-- extendSubst preserves nonroot -/
@@ -1012,7 +1012,7 @@ private lemma map_extendSubst_eq_map_σ (σ : Aref → Aref) (t t' : Aref) (l : 
   | cons hd tl ih =>
     have hne : hd ≠ t := fun h => ht (h ▸ .head tl)
     have ht' : t ∉ tl := fun h => ht (.tail hd h)
-    simp only [List.map, extendSubst, if_neg hne, ih ht']
+    simp only [List.map, extendSubst, ite_eq_right hne, ih ht']
 
 -- ============================================================
 -- Main weakening theorem
@@ -1316,8 +1316,8 @@ private lemma crt_refs_fresh (pe : PathEnv) (r r' : Aref)
     (hr'_fresh : r' ∉ pe.refs) (hne : r' ≠ r) :
     (consume_ref_transfer pe r r').refs = r' :: pe.refs.filter (· ≠ r) := by
   show List.filter (· ≠ r) (if r' ∉ pe.refs then r' :: pe.refs else pe.refs) = _
-  rw [if_pos hr'_fresh]
-  simp only [List.filter_cons, decide_eq_true_eq, if_pos hne]
+  rw [ite_eq_left hr'_fresh]
+  simp only [List.filter_cons, decide_eq_true_eq, ite_eq_left hne]
 
 /-- When z is already in pe.refs, update_with_extension doesn't change refs -/
 private lemma uwe_refs_not_fresh (z x : Aref) (p : Path) (pe : PathEnv) (h : z ∈ pe.refs) :
@@ -1443,7 +1443,7 @@ private lemma path_inclusion_update_with_extension
       have hσv_ne : σ v ≠ t' := by
         intro h; exact ht'_not_mapped (h ▸ List.mem_map_of_mem (f := σ) hv')
       rw [hut] at hinterp ⊢
-      simp only [extendSubst, ite_true, if_neg hvt] at hinterp
+      simp only [extendSubst, ite_true, ite_eq_right hvt] at hinterp
       rw [uwe_paths_eq_ne _ _ _ _ _ hσv_ne] at hinterp
       rw [uwe_paths_eq_ne _ _ _ _ _ hvt]
       exact der_mono _ _ p (hpaths x v hx_mem hv') pth hinterp
@@ -1453,7 +1453,7 @@ private lemma path_inclusion_update_with_extension
     by_cases hvt : v = t
     · -- Case 3: u ≠ t, v = t → extend monotonicity
       rw [hvt] at hinterp ⊢
-      simp only [extendSubst, if_neg hut, ite_true] at hinterp
+      simp only [extendSubst, ite_eq_right hut, ite_true] at hinterp
       rw [uwe_paths_ne_eq _ _ _ _ _ hσu_ne] at hinterp
       rw [uwe_paths_ne_eq _ _ _ _ _ hut]
       exact extend_mono _ _ p (hpaths u x hu' hx_mem) pth hinterp
@@ -1461,7 +1461,7 @@ private lemma path_inclusion_update_with_extension
       have hv' : v ∈ peL.refs := (List.mem_cons.mp hv).resolve_left hvt
       have hσv_ne : σ v ≠ t' := by
         intro h; exact ht'_not_mapped (h ▸ List.mem_map_of_mem (f := σ) hv')
-      simp only [extendSubst, if_neg hut, if_neg hvt] at hinterp
+      simp only [extendSubst, ite_eq_right hut, ite_eq_right hvt] at hinterp
       rw [uwe_paths_ne_ne _ _ _ _ _ _ hσu_ne hσv_ne] at hinterp
       rw [uwe_paths_ne_ne _ _ _ _ _ _ hut hvt]
       exact hpaths u v hu' hv' pth hinterp
@@ -1596,7 +1596,7 @@ private lemma path_inclusion_consume_ref_transfer
       have hv_filter' := List.mem_filter.mp hv_filter
       simp only [decide_eq_true_eq] at hv_filter'
       have ⟨hv_mem, hv_ne_r⟩ := hv_filter'
-      simp only [extendSubst, ite_true, if_neg hvr'] at hinterp
+      simp only [extendSubst, ite_true, ite_eq_right hvr'] at hinterp
       -- σ v ≠ r'' because v ∈ peL.refs → σ v ∈ peL.refs.map σ, and r'' ∉ peL.refs.map σ
       have hσv_ne_r'' : σ v ≠ r'' := by
         intro h; exact hr''_not_mapped (h ▸ List.mem_map_of_mem (f := σ) hv_mem)
@@ -1624,7 +1624,7 @@ private lemma path_inclusion_consume_ref_transfer
       have hu_filter' := List.mem_filter.mp hu_filter
       simp only [decide_eq_true_eq] at hu_filter'
       have ⟨hu_mem, hu_ne_r⟩ := hu_filter'
-      simp only [extendSubst, if_neg hur', ite_true] at hinterp
+      simp only [extendSubst, ite_eq_right hur', ite_true] at hinterp
       -- σ u ≠ r'' because u ∈ peL.refs → σ u ∈ peL.refs.map σ, and r'' ∉ peL.refs.map σ
       have hσu_ne_r'' : σ u ≠ r'' := by
         intro h; exact hr''_not_mapped (h ▸ List.mem_map_of_mem (f := σ) hu_mem)
@@ -1665,7 +1665,7 @@ private lemma path_inclusion_consume_ref_transfer
       have hv_filter' := List.mem_filter.mp hv_filter
       simp only [decide_eq_true_eq] at hv_filter'
       have ⟨hv_mem, hv_ne_r⟩ := hv_filter'
-      simp only [extendSubst, if_neg hur', if_neg hvr'] at hinterp
+      simp only [extendSubst, ite_eq_right hur', ite_eq_right hvr'] at hinterp
       -- σ u ≠ σ r, σ v ≠ σ r by injectivity
       have hσu_ne_σr : σ u ≠ σ r := fun h => hu_ne_r (hinj u r hu_mem hr_mem h)
       have hσv_ne_σr : σ v ≠ σ r := fun h => hv_ne_r (hinj v r hv_mem hr_mem h)
@@ -2299,7 +2299,7 @@ private theorem weaken_let_bind_freeze
       exact List.Perm.cons r'' (hrefs.filter _)
     · -- injectivity
       have key := extendSubst_injective σ r' r'' _ hinj hr'_fresh_pe hr''_not_mapped
-      simp only [if_pos hr'_fresh_pe] at key
+      simp only [ite_eq_left hr'_fresh_pe] at key
       intro u v hu hv heq_uv
       rw [crt_refs_fresh envL.pathEnv r r' hr'_fresh_pe (Ne.symm hr_ne_r')] at hu hv
       apply key
@@ -2446,8 +2446,8 @@ private theorem weaken_var_assign_valid
           have : σ v ∈ env.pathEnv.refs := hrefs.mem_iff.mp (List.mem_map_of_mem (f := σ) hv)
           rw [h] at this; exact hr''_fresh_pe this
         simp only [garbage_collect] at hinterp ⊢
-        rw [if_neg (fun ⟨h, _⟩ => hu_ne h), if_neg (not_or.mpr ⟨hu_ne, hv_ne⟩)]
-        rw [if_neg (fun ⟨h, _⟩ => hσu_ne h), if_neg (not_or.mpr ⟨hσu_ne, hσv_ne⟩)] at hinterp
+        rw [ite_eq_right (fun ⟨h, _⟩ => hu_ne h), ite_eq_right (not_or.mpr ⟨hu_ne, hv_ne⟩)]
+        rw [ite_eq_right (fun ⟨h, _⟩ => hσu_ne h), ite_eq_right (not_or.mpr ⟨hσu_ne, hσv_ne⟩)] at hinterp
         rw [uwe_eps_paths_not_r envL.pathEnv r .root [.root_to_var x] u v hu_ne hv_ne]
         rw [uwe_eps_paths_not_r env.pathEnv r'' .root [.root_to_var x] (σ u) (σ v) hσu_ne hσv_ne] at hinterp
         exact hpaths u v hu hv path hinterp
@@ -2844,8 +2844,8 @@ private theorem weaken_let_bind_readRef
         have hσu_ne : σ u ≠ σ r := fun h => hu.2 (hinj u r hu.1 hr_mem h)
         have hσv_ne : σ v ≠ σ r := fun h => hv.2 (hinj v r hv.1 hr_mem h)
         simp only [delete_ref_node] at hinterp ⊢
-        rw [if_neg (fun ⟨h, _⟩ => hu.2 h), if_neg (not_or.mpr ⟨hu.2, hv.2⟩)]
-        rw [if_neg (fun ⟨h, _⟩ => hσu_ne h), if_neg (not_or.mpr ⟨hσu_ne, hσv_ne⟩)] at hinterp
+        rw [ite_eq_right (fun ⟨h, _⟩ => hu.2 h), ite_eq_right (not_or.mpr ⟨hu.2, hv.2⟩)]
+        rw [ite_eq_right (fun ⟨h, _⟩ => hσu_ne h), ite_eq_right (not_or.mpr ⟨hσu_ne, hσv_ne⟩)] at hinterp
         exact hpaths u v hu.1 hv.1 path hinterp
       · exact henum_equiv
   · exact hfuneq
@@ -2930,8 +2930,8 @@ private theorem weaken_write_ref
         have hσu_ne : σ u ≠ σ r := fun h => hu.2 (hinj u r hu.1 hr_mem h)
         have hσv_ne : σ v ≠ σ r := fun h => hv.2 (hinj v r hv.1 hr_mem h)
         simp only [garbage_collect] at hinterp ⊢
-        rw [if_neg (fun ⟨h, _⟩ => hu.2 h), if_neg (not_or.mpr ⟨hu.2, hv.2⟩)]
-        rw [if_neg (fun ⟨h, _⟩ => hσu_ne h), if_neg (not_or.mpr ⟨hσu_ne, hσv_ne⟩)] at hinterp
+        rw [ite_eq_right (fun ⟨h, _⟩ => hu.2 h), ite_eq_right (not_or.mpr ⟨hu.2, hv.2⟩)]
+        rw [ite_eq_right (fun ⟨h, _⟩ => hσu_ne h), ite_eq_right (not_or.mpr ⟨hσu_ne, hσv_ne⟩)] at hinterp
         exact hpaths u v hu.1 hv.1 path hinterp
       · exact henum_equiv
   · exact hfuneq
@@ -3011,8 +3011,8 @@ private theorem weaken_release
         have hσu_ne : σ u ≠ σ r := fun h => hu.2 (hinj u r hu.1 hr_mem h)
         have hσv_ne : σ v ≠ σ r := fun h => hv.2 (hinj v r hv.1 hr_mem h)
         simp only [delete_ref_node] at hinterp ⊢
-        rw [if_neg (fun ⟨h, _⟩ => hu.2 h), if_neg (not_or.mpr ⟨hu.2, hv.2⟩)]
-        rw [if_neg (fun ⟨h, _⟩ => hσu_ne h), if_neg (not_or.mpr ⟨hσu_ne, hσv_ne⟩)] at hinterp
+        rw [ite_eq_right (fun ⟨h, _⟩ => hu.2 h), ite_eq_right (not_or.mpr ⟨hu.2, hv.2⟩)]
+        rw [ite_eq_right (fun ⟨h, _⟩ => hσu_ne h), ite_eq_right (not_or.mpr ⟨hσu_ne, hσv_ne⟩)] at hinterp
         exact hpaths u v hu.1 hv.1 path hinterp
       · exact henum_equiv
   · exact hfuneq
@@ -3148,8 +3148,8 @@ private theorem weaken_var_assign_valid_ref
         have hσu_ne : σ u ≠ σ r_old := fun h => hu.2 (hinj u r_old hu.1 hr_mem h)
         have hσv_ne : σ v ≠ σ r_old := fun h => hv.2 (hinj v r_old hv.1 hr_mem h)
         simp only [delete_ref_node] at hinterp ⊢
-        rw [if_neg (fun ⟨h, _⟩ => hu.2 h), if_neg (not_or.mpr ⟨hu.2, hv.2⟩)]
-        rw [if_neg (fun ⟨h, _⟩ => hσu_ne h), if_neg (not_or.mpr ⟨hσu_ne, hσv_ne⟩)] at hinterp
+        rw [ite_eq_right (fun ⟨h, _⟩ => hu.2 h), ite_eq_right (not_or.mpr ⟨hu.2, hv.2⟩)]
+        rw [ite_eq_right (fun ⟨h, _⟩ => hσu_ne h), ite_eq_right (not_or.mpr ⟨hσu_ne, hσv_ne⟩)] at hinterp
         exact hpaths u v hu.1 hv.1 path hinterp
       · exact henum_equiv
   · exact hfuneq
@@ -3571,8 +3571,8 @@ private theorem weaken_let_bind_vecLen
         have hσu_ne : σ u ≠ σ r := fun h => hu.2 (hinj u r hu.1 hr_mem h)
         have hσv_ne : σ v ≠ σ r := fun h => hv.2 (hinj v r hv.1 hr_mem h)
         simp only [delete_ref_node] at hinterp ⊢
-        rw [if_neg (fun ⟨h, _⟩ => hu.2 h), if_neg (not_or.mpr ⟨hu.2, hv.2⟩)]
-        rw [if_neg (fun ⟨h, _⟩ => hσu_ne h), if_neg (not_or.mpr ⟨hσu_ne, hσv_ne⟩)] at hinterp
+        rw [ite_eq_right (fun ⟨h, _⟩ => hu.2 h), ite_eq_right (not_or.mpr ⟨hu.2, hv.2⟩)]
+        rw [ite_eq_right (fun ⟨h, _⟩ => hσu_ne h), ite_eq_right (not_or.mpr ⟨hσu_ne, hσv_ne⟩)] at hinterp
         exact hpaths u v hu.1 hv.1 path hinterp
       · exact henum_equiv
   · exact hfuneq
@@ -3921,8 +3921,8 @@ private theorem weaken_let_bind_vecPopBack
         have hσu_ne : σ u ≠ σ r := fun h => hu.2 (hinj u r hu.1 hr_mem h)
         have hσv_ne : σ v ≠ σ r := fun h => hv.2 (hinj v r hv.1 hr_mem h)
         simp only [garbage_collect] at hinterp ⊢
-        rw [if_neg (fun ⟨h, _⟩ => hu.2 h), if_neg (not_or.mpr ⟨hu.2, hv.2⟩)]
-        rw [if_neg (fun ⟨h, _⟩ => hσu_ne h), if_neg (not_or.mpr ⟨hσu_ne, hσv_ne⟩)] at hinterp
+        rw [ite_eq_right (fun ⟨h, _⟩ => hu.2 h), ite_eq_right (not_or.mpr ⟨hu.2, hv.2⟩)]
+        rw [ite_eq_right (fun ⟨h, _⟩ => hσu_ne h), ite_eq_right (not_or.mpr ⟨hσu_ne, hσv_ne⟩)] at hinterp
         exact hpaths u v hu.1 hv.1 path hinterp
       · exact henum_equiv
   · exact hfuneq
@@ -4008,8 +4008,8 @@ private theorem weaken_vecPushBack_rule
         have hσu_ne : σ u ≠ σ r := fun h => hu.2 (hinj u r hu.1 hr_mem h)
         have hσv_ne : σ v ≠ σ r := fun h => hv.2 (hinj v r hv.1 hr_mem h)
         simp only [garbage_collect] at hinterp ⊢
-        rw [if_neg (fun ⟨h, _⟩ => hu.2 h), if_neg (not_or.mpr ⟨hu.2, hv.2⟩)]
-        rw [if_neg (fun ⟨h, _⟩ => hσu_ne h), if_neg (not_or.mpr ⟨hσu_ne, hσv_ne⟩)] at hinterp
+        rw [ite_eq_right (fun ⟨h, _⟩ => hu.2 h), ite_eq_right (not_or.mpr ⟨hu.2, hv.2⟩)]
+        rw [ite_eq_right (fun ⟨h, _⟩ => hσu_ne h), ite_eq_right (not_or.mpr ⟨hσu_ne, hσv_ne⟩)] at hinterp
         exact hpaths u v hu.1 hv.1 path hinterp
       · exact henum_equiv
   · exact hfuneq
@@ -4098,8 +4098,8 @@ private theorem weaken_vecSwap_rule
         have hσu_ne : σ u ≠ σ r := fun h => hu.2 (hinj u r hu.1 hr_mem h)
         have hσv_ne : σ v ≠ σ r := fun h => hv.2 (hinj v r hv.1 hr_mem h)
         simp only [garbage_collect] at hinterp ⊢
-        rw [if_neg (fun ⟨h, _⟩ => hu.2 h), if_neg (not_or.mpr ⟨hu.2, hv.2⟩)]
-        rw [if_neg (fun ⟨h, _⟩ => hσu_ne h), if_neg (not_or.mpr ⟨hσu_ne, hσv_ne⟩)] at hinterp
+        rw [ite_eq_right (fun ⟨h, _⟩ => hu.2 h), ite_eq_right (not_or.mpr ⟨hu.2, hv.2⟩)]
+        rw [ite_eq_right (fun ⟨h, _⟩ => hσu_ne h), ite_eq_right (not_or.mpr ⟨hσu_ne, hσv_ne⟩)] at hinterp
         exact hpaths u v hu.1 hv.1 path hinterp
       · exact henum_equiv
   · exact hfuneq
@@ -5295,7 +5295,7 @@ private lemma patch_root_outbound_paths_to_nm (mo : List Aref) (pe : PathEnv)
     ¬interpret_regex ((patch_root_outbound mo pe).paths (u, v)) p := by
   intro u v p hv_nm hv_ne_root hu_ne_v hp
   simp only [patch_root_outbound] at hp
-  rw [if_neg (by intro ⟨_, hv_root, _⟩; exact hv_ne_root hv_root)] at hp
+  rw [ite_eq_right (by intro ⟨_, hv_root, _⟩; exact hv_ne_root hv_root)] at hp
   exact h_to u v p hv_nm hv_ne_root hu_ne_v hp
 
 /-- patch_root_outbound preserves paths_from_non_member -/
@@ -5305,7 +5305,7 @@ private lemma patch_root_outbound_paths_from_nm (mo : List Aref) (pe : PathEnv)
     ¬interpret_regex ((patch_root_outbound mo pe).paths (u, v)) p := by
   intro u v p hu_nm hu_ne_root hu_ne_v hp
   simp only [patch_root_outbound] at hp
-  rw [if_neg (by
+  rw [ite_eq_right (by
     intro ⟨_, _, hu_tracked⟩
     apply hu_nm
     rw [List.any_eq_true] at hu_tracked
@@ -5346,7 +5346,7 @@ private lemma patch_root_outbound_path_incl (σ : Aref → Aref)
         exact ⟨u, this ▸ hy, beq_self_eq_true u⟩
       · by_contra hv_ne; exact hnonroot v hv_ne hroot_E
       · rw [List.any_eq_true]; exact ⟨u, hu, beq_self_eq_true u⟩
-    rw [if_pos hcondL]; exact hp
+    rw [ite_eq_left hcondL]; exact hp
   · next hcondE =>
     have hcondL_neg : ¬(mo_L.any (· == u) = true ∧ v = .root ∧
         peL.refs.any (· == u) = true) := by
@@ -5361,7 +5361,7 @@ private lemma patch_root_outbound_path_incl (σ : Aref → Aref)
       · exact hid .root (fun n h => nomatch h)
       · rw [List.any_eq_true]
         exact ⟨σ x, hrefs_fwd x hu, beq_self_eq_true (σ x)⟩
-    rw [if_neg hcondL_neg]
+    rw [ite_eq_right hcondL_neg]
     exact hpaths u v hu hv path hp
 
 /-- patch_root_outbound preserves path monotonicity from pe0 -/
@@ -5508,14 +5508,14 @@ private lemma inner_foldl_cond_ews_paths_to_nm (target : Aref) (sources : List A
   | cons s ss ih =>
     simp only [List.foldl_cons]
     by_cases h : target ≠ s
-    · rw [if_pos h]
+    · rw [ite_eq_left h]
       have hsrc : s ∈ pe.refs := hsources s (List.mem_cons.mpr (Or.inl rfl))
       have ⟨ih_to, ih_mono⟩ := ih (extend_with_star target s pe)
         (extend_with_star_paths_to_non_member target s pe h_to (Or.inl hsrc))
         (fun s' hs' => extend_with_star_refs_mono target s pe s'
           (hsources s' (List.mem_cons.mpr (Or.inr hs'))))
       exact ⟨ih_to, fun r hr => ih_mono r (extend_with_star_refs_mono target s pe r hr)⟩
-    · rw [if_neg h]
+    · rw [ite_eq_right h]
       exact ih pe h_to (fun s' hs' => hsources s' (List.mem_cons.mpr (Or.inr hs')))
 
 /-- Outer foldl of conditional extend_with_star preserves paths_to_nm with refs monotonicity -/
@@ -5642,14 +5642,14 @@ private lemma inner_foldl_cond_ews_paths_from_nm (target : Aref) (sources : List
   | cons s ss ih =>
     simp only [List.foldl_cons]
     by_cases h : target ≠ s
-    · rw [if_pos h]
+    · rw [ite_eq_left h]
       have hsrc : s ∈ pe.refs := hsources s (List.mem_cons.mpr (Or.inl rfl))
       have ⟨ih_from, ih_mono⟩ := ih (extend_with_star target s pe)
         (extend_with_star_paths_from_non_member target s pe h_from (Or.inl hsrc))
         (fun s' hs' => extend_with_star_refs_mono target s pe s'
           (hsources s' (List.mem_cons.mpr (Or.inr hs'))))
       exact ⟨ih_from, fun r hr => ih_mono r (extend_with_star_refs_mono target s pe r hr)⟩
-    · rw [if_neg h]
+    · rw [ite_eq_right h]
       exact ih pe h_from (fun s' hs' => hsources s' (List.mem_cons.mpr (Or.inr hs')))
 
 /-- Outer foldl of conditional extend_with_star preserves paths_from_nm with refs monotonicity -/
@@ -5875,10 +5875,10 @@ private lemma inner_foldl_cond_ews_refs_eq (target : Aref) (sources : List Aref)
   | cons s ss ih =>
     simp only [List.foldl_cons]
     by_cases hne : target ≠ s
-    · rw [if_pos hne]
+    · rw [ite_eq_left hne]
       rw [ih _ (by rw [extend_with_star_refs_eq target s pe h]; exact h)]
       exact extend_with_star_refs_eq target s pe h
-    · rw [if_neg hne]; exact ih pe h
+    · rw [ite_eq_right hne]; exact ih pe h
 
 /-- Outer conditional foldl of extend_with_star preserves refs exactly -/
 private lemma outer_foldl_cond_ews_refs_eq (targets sources : List Aref) (pe : PathEnv)
@@ -5977,21 +5977,21 @@ private lemma extend_with_star_path_inclusion (σ : Aref → Aref)
   -- Case analysis on u, v vs target
   by_cases huv_tgt : u = targetL ∧ v = targetL
   · -- Both u and v are target: paths are ε on both sides
-    rw [if_pos huv_tgt] at ⊢
-    rw [if_pos ⟨congrArg σ huv_tgt.1, congrArg σ huv_tgt.2⟩] at hp
+    rw [ite_eq_left huv_tgt] at ⊢
+    rw [ite_eq_left ⟨congrArg σ huv_tgt.1, congrArg σ huv_tgt.2⟩] at hp
     exact hp
   · -- Not both are target
     have hσuv_neg : ¬(σ u = σ targetL ∧ σ v = σ targetL) :=
       fun ⟨h1, h2⟩ => huv_tgt ⟨hinj u targetL hu htgt_mem h1, hinj v targetL hv htgt_mem h2⟩
-    rw [if_neg huv_tgt] at ⊢
-    rw [if_neg hσuv_neg] at hp
+    rw [ite_eq_right huv_tgt] at ⊢
+    rw [ite_eq_right hσuv_neg] at hp
     by_cases hv_tgt : v = targetL
     · -- v = targetL, u ≠ targetL
       have hu_ne : u ≠ targetL := fun h => huv_tgt ⟨h, hv_tgt⟩
       have hσu_ne : σ u ≠ σ targetL := fun h => hu_ne (hinj u targetL hu htgt_mem h)
       have hσv_tgt : σ v = σ targetL := congrArg σ hv_tgt
-      rw [if_pos hv_tgt] at ⊢
-      rw [if_pos hσv_tgt] at hp
+      rw [ite_eq_left hv_tgt] at ⊢
+      rw [ite_eq_left hσv_tgt] at hp
       -- hp : interpret (G_E(σu, σ sourceL) · .*) path
       -- Goal: interpret (G_L(u, sourceL) · .*) path
       simp only [interpret_regex] at hp ⊢
@@ -5999,20 +5999,20 @@ private lemma extend_with_star_path_inclusion (σ : Aref → Aref)
       exact ⟨p1, p2, rfl, hincl u sourceL hu hsrc_mem p1 hp1, hp2⟩
     · -- v ≠ targetL
       have hσv_ne : σ v ≠ σ targetL := fun h => hv_tgt (hinj v targetL hv htgt_mem h)
-      rw [if_neg hv_tgt] at ⊢
-      rw [if_neg hσv_ne] at hp
+      rw [ite_eq_right hv_tgt] at ⊢
+      rw [ite_eq_right hσv_ne] at hp
       by_cases hu_tgt : u = targetL
       · -- u = targetL, v ≠ targetL
         have hσu_tgt : σ u = σ targetL := congrArg σ hu_tgt
-        rw [if_pos hu_tgt] at ⊢
-        rw [if_pos hσu_tgt] at hp
+        rw [ite_eq_left hu_tgt] at ⊢
+        rw [ite_eq_left hσu_tgt] at hp
         simp only [interpret_regex] at hp ⊢
         obtain ⟨p1, p2, rfl, hp1, hp2⟩ := hp
         exact ⟨p1, p2, rfl, hincl sourceL v hsrc_mem hv p1 hp1, hp2⟩
       · -- Neither u nor v is target: use base path
         have hσu_ne : σ u ≠ σ targetL := fun h => hu_tgt (hinj u targetL hu htgt_mem h)
-        rw [if_neg hu_tgt] at ⊢
-        rw [if_neg hσu_ne] at hp
+        rw [ite_eq_right hu_tgt] at ⊢
+        rw [ite_eq_right hσu_ne] at hp
         exact hincl u v hu hv path hp
 
 /-- extend_with_star_no_outbound preserves path inclusion under a substitution σ.
@@ -6035,35 +6035,35 @@ private lemma extend_with_star_no_outbound_path_inclusion (σ : Aref → Aref)
   rw [hrefs_eq] at hu hv
   simp only [extend_with_star_no_outbound] at hp ⊢
   by_cases huv_tgt : u = targetL ∧ v = targetL
-  · rw [if_pos huv_tgt] at ⊢
-    rw [if_pos ⟨congrArg σ huv_tgt.1, congrArg σ huv_tgt.2⟩] at hp
+  · rw [ite_eq_left huv_tgt] at ⊢
+    rw [ite_eq_left ⟨congrArg σ huv_tgt.1, congrArg σ huv_tgt.2⟩] at hp
     exact hp
   · have hσuv_neg : ¬(σ u = σ targetL ∧ σ v = σ targetL) :=
       fun ⟨h1, h2⟩ => huv_tgt ⟨hinj u targetL hu htgt_mem h1, hinj v targetL hv htgt_mem h2⟩
-    rw [if_neg huv_tgt] at ⊢
-    rw [if_neg hσuv_neg] at hp
+    rw [ite_eq_right huv_tgt] at ⊢
+    rw [ite_eq_right hσuv_neg] at hp
     by_cases hv_tgt : v = targetL
     · -- v = targetL, u ≠ targetL: inbound path
       have hu_ne : u ≠ targetL := fun h => huv_tgt ⟨h, hv_tgt⟩
       have hσv_tgt : σ v = σ targetL := congrArg σ hv_tgt
-      rw [if_pos hv_tgt] at ⊢
-      rw [if_pos hσv_tgt] at hp
+      rw [ite_eq_left hv_tgt] at ⊢
+      rw [ite_eq_left hσv_tgt] at hp
       simp only [interpret_regex] at hp ⊢
       obtain ⟨p1, p2, rfl, hp1, hp2⟩ := hp
       exact ⟨p1, p2, rfl, hincl u sourceL hu hsrc_mem p1 hp1, hp2⟩
     · have hσv_ne : σ v ≠ σ targetL := fun h => hv_tgt (hinj v targetL hv htgt_mem h)
-      rw [if_neg hv_tgt] at ⊢
-      rw [if_neg hσv_ne] at hp
+      rw [ite_eq_right hv_tgt] at ⊢
+      rw [ite_eq_right hσv_ne] at hp
       by_cases hu_tgt : u = targetL
       · -- u = targetL, v ≠ targetL: outbound path is Regex.empty — trivially no match
         have hσu_tgt : σ u = σ targetL := congrArg σ hu_tgt
-        rw [if_pos hu_tgt] at ⊢
-        rw [if_pos hσu_tgt] at hp
+        rw [ite_eq_left hu_tgt] at ⊢
+        rw [ite_eq_left hσu_tgt] at hp
         exact nomatch hp
       · -- Neither u nor v is target: use base path
         have hσu_ne : σ u ≠ σ targetL := fun h => hu_tgt (hinj u targetL hu htgt_mem h)
-        rw [if_neg hu_tgt] at ⊢
-        rw [if_neg hσu_ne] at hp
+        rw [ite_eq_right hu_tgt] at ⊢
+        rw [ite_eq_right hσu_ne] at hp
         exact hincl u v hu hv path hp
 
 -- ============================================================
@@ -6107,42 +6107,42 @@ private lemma update_with_epsilon_path_inclusion (σ : Aref → Aref)
   simp only [extend, der, List.foldl_nil] at hp ⊢
   rcases List.mem_cons.mp hu with hu_eq | hu'
   · -- u = rL
-    have hσu : σ' u = rE := if_pos hu_eq
+    have hσu : σ' u = rE := ite_eq_left hu_eq
     rcases List.mem_cons.mp hv with hv_eq | hv'
     · -- u = rL, v = rL: both sides ε
-      have hσv : σ' v = rE := if_pos hv_eq
+      have hσv : σ' v = rE := ite_eq_left hv_eq
       rw [hσu, hσv] at hp; rw [hu_eq, hv_eq]
-      rw [if_pos ⟨rfl, rfl⟩] at hp; rw [if_pos ⟨rfl, rfl⟩]
+      rw [ite_eq_left ⟨rfl, rfl⟩] at hp; rw [ite_eq_left ⟨rfl, rfl⟩]
       exact hp
     · -- u = rL, v ∈ old: E side has paths(rE, σ v) = G_E(rE, σ v) which is empty
       have hv_ne : v ≠ rL := fun h => hrL_fresh (h ▸ hv')
-      have hσv : σ' v = σ v := if_neg hv_ne
+      have hσv : σ' v = σ v := ite_eq_right hv_ne
       rw [hσu, hσv] at hp
       have hσv_ne_rE : σ v ≠ rE := hσ_old_ne_rE v hv'
       have hnotboth : ¬(rE = rE ∧ σ v = rE) := fun ⟨_, h⟩ => hσv_ne_rE h
-      rw [if_neg hnotboth, if_neg hσv_ne_rE, if_pos rfl] at hp
+      rw [ite_eq_right hnotboth, ite_eq_right hσv_ne_rE, ite_eq_left rfl] at hp
       exact absurd hp (hpaths_from_nm rE (σ v) path hrE_fresh hrE_ne_root hσv_ne_rE.symm)
   · -- u ∈ old
     have hu_ne : u ≠ rL := fun h => hrL_fresh (h ▸ hu')
-    have hσu : σ' u = σ u := if_neg hu_ne
+    have hσu : σ' u = σ u := ite_eq_right hu_ne
     rcases List.mem_cons.mp hv with hv_eq | hv'
     · -- u ∈ old, v = rL: E side has paths(σ u, rE) = G_E(σ u, rE) which is empty
-      have hσv : σ' v = rE := if_pos hv_eq
+      have hσv : σ' v = rE := ite_eq_left hv_eq
       rw [hσu, hσv] at hp
       have hσu_ne_rE : σ u ≠ rE := hσ_old_ne_rE u hu'
       have hnotboth : ¬(σ u = rE ∧ rE = rE) := fun ⟨h, _⟩ => hσu_ne_rE h
-      rw [if_neg hnotboth, if_pos rfl] at hp
+      rw [ite_eq_right hnotboth, ite_eq_left rfl] at hp
       exact absurd hp (hpaths_to_nm (σ u) rE path hrE_fresh hrE_ne_root hσu_ne_rE)
     · -- u ∈ old, v ∈ old: unchanged paths, use original inclusion
       have hv_ne : v ≠ rL := fun h => hrL_fresh (h ▸ hv')
-      have hσv : σ' v = σ v := if_neg hv_ne
+      have hσv : σ' v = σ v := ite_eq_right hv_ne
       rw [hσu, hσv] at hp
       have hσu_ne_rE : σ u ≠ rE := hσ_old_ne_rE u hu'
       have hσv_ne_rE : σ v ≠ rE := hσ_old_ne_rE v hv'
       have hnotbothE : ¬(σ u = rE ∧ σ v = rE) := fun ⟨h, _⟩ => hσu_ne_rE h
-      rw [if_neg hnotbothE, if_neg hσv_ne_rE, if_neg hσu_ne_rE] at hp
+      rw [ite_eq_right hnotbothE, ite_eq_right hσv_ne_rE, ite_eq_right hσu_ne_rE] at hp
       have hnotbothL : ¬(u = rL ∧ v = rL) := fun ⟨h, _⟩ => hu_ne h
-      rw [if_neg hnotbothL, if_neg hv_ne, if_neg hu_ne]
+      rw [ite_eq_right hnotbothL, ite_eq_right hv_ne, ite_eq_right hu_ne]
       exact hincl u v hu' hv' path hp
 
 /-- Subsumes is preserved through populate_call_outputs.
@@ -6260,7 +6260,7 @@ private lemma populate_call_outputs_subsumes
                       hrL_fresh hlook')))
                 (by simp only [uwe_epsilon_refs_fresh rL rL envL.pathEnv hrL_fresh_pe,
                         uwe_epsilon_refs_fresh rE rE envE.pathEnv hrE_fresh_pe]
-                    simp only [List.map_cons, show σ' rL = rE from if_pos rfl]
+                    simp only [List.map_cons, show σ' rL = rE from ite_eq_left rfl]
                     rw [map_extendSubst_eq_map_σ σ rL rE _ hrL_fresh_pe]
                     exact List.Perm.cons rE hrefs)
                 (extendSubst_injective σ rL rE _ hinj hrL_fresh_pe hrE_not_mapped)
@@ -6466,7 +6466,7 @@ private lemma inner_foldl_cond_ews_path_incl (σ : Aref → Aref)
     by_cases hne : target_L ≠ s
     · -- Condition true on both sides (injectivity)
       have hne_E : σ target_L ≠ σ s := fun h => hne (hinj _ _ htgt hs_mem h)
-      rw [if_pos hne, if_pos hne_E]
+      rw [ite_eq_left hne, ite_eq_left hne_E]
       have hrefsL := extend_with_star_refs_eq target_L s peL htgt
       exact ih (extend_with_star target_L s peL) (extend_with_star (σ target_L) (σ s) peE)
         (extend_with_star_path_inclusion σ target_L s peL peE hincl htgt hs_mem hinj)
@@ -6474,7 +6474,7 @@ private lemma inner_foldl_cond_ews_path_incl (σ : Aref → Aref)
         (fun u v hu hv => hinj u v (hrefsL ▸ hu) (hrefsL ▸ hv))
     · -- Condition false on both sides
       simp only [ne_eq, Decidable.not_not] at hne; subst hne
-      rw [if_neg (not_not.mpr rfl), if_neg (not_not.mpr rfl)]
+      rw [ite_eq_right (not_not.mpr rfl), ite_eq_right (not_not.mpr rfl)]
       exact ih peL peE hincl htgt (fun s' hs' => hsrc s' (List.mem_cons.mpr (Or.inr hs'))) hinj
 
 /-- Outer conditional foldl of extend_with_star preserves path inclusion. -/
@@ -6786,7 +6786,7 @@ private lemma extend_with_star_path_mono (pe0 pe : PathEnv) (target source : Are
     · -- Non-target pair: path preserved
       show ⟦(extend_with_star target source pe).paths (u, v)⟧ p
       simp only [extend_with_star]
-      rw [if_neg (fun ⟨h, _⟩ => hut h), if_neg hvt, if_neg hut]
+      rw [ite_eq_right (fun ⟨h, _⟩ => hut h), ite_eq_right hvt, ite_eq_right hut]
       exact h_inc u v p hp
 
 /-- Inner foldl of extend_with_star (fixed target, varying sources) preserves path inclusion. -/
@@ -6847,7 +6847,7 @@ private lemma extend_with_star_no_outbound_path_mono (pe0 pe : PathEnv) (target 
     · subst hvt; exact absurd hp ((hiso u hut).1 p)
     · show ⟦(extend_with_star_no_outbound target source pe).paths (u, v)⟧ p
       simp only [extend_with_star_no_outbound]
-      rw [if_neg (fun ⟨h, _⟩ => hut h), if_neg hvt, if_neg hut]
+      rw [ite_eq_right (fun ⟨h, _⟩ => hut h), ite_eq_right hvt, ite_eq_right hut]
       exact h_inc u v p hp
 
 /-- Inner foldl of extend_with_star_no_outbound (fixed target, varying sources) preserves path inclusion. -/
@@ -6904,10 +6904,10 @@ private lemma foldl_cond_ewst_path_mono (pe0 : PathEnv) (target : Aref)
     intro pe h_inc
     simp only [List.foldl]
     by_cases hne : target ≠ s
-    · rw [if_pos hne]
+    · rw [ite_eq_left hne]
       exact ih (extend_with_star target s pe)
         (extend_with_star_path_mono pe0 pe target s hiso hsl h_inc)
-    · rw [if_neg hne]; exact ih pe h_inc
+    · rw [ite_eq_right hne]; exact ih pe h_inc
 
 /-- Outer conditional foldl preserves path inclusion. -/
 private lemma foldl_foldl_cond_ewst_path_mono (pe0 : PathEnv)
@@ -7540,7 +7540,7 @@ private theorem addRefFieldSites_subsumes
       have hrL_ne_rfL : rL ≠ nextFreshRefInEnv envL :=
         fun h => hrfL_fresh_pe (h ▸ hrL_mem)
       have hσ'_rL : extendSubst σ (nextFreshRefInEnv envL) (nextFreshRefInEnv env) rL = rE := by
-        simp only [extendSubst, if_neg hrL_ne_rfL]; exact hσ_rL
+        simp only [extendSubst, ite_eq_right hrL_ne_rfL]; exact hσ_rL
       -- Apply IH with extended σ'
       -- Use dsimp to reduce `match some bt with | some bt => ... | none => ...`
       -- and struct field access like {pathEnv := X, ...}.pathEnv → X
@@ -7819,8 +7819,8 @@ private theorem weaken_variantSwitch_rule
       have hσu_ne : σ u ≠ σ r := fun h => hu.2 (hinj_σ u r hu.1 hr_mem h)
       have hσv_ne : σ v ≠ σ r := fun h => hv.2 (hinj_σ v r hv.1 hr_mem h)
       simp only [delete_ref_node] at hinterp ⊢
-      rw [if_neg (fun ⟨h, _⟩ => hu.2 h), if_neg (not_or.mpr ⟨hu.2, hv.2⟩)]
-      rw [if_neg (fun ⟨h, _⟩ => hσu_ne h), if_neg (not_or.mpr ⟨hσu_ne, hσv_ne⟩)] at hinterp
+      rw [ite_eq_right (fun ⟨h, _⟩ => hu.2 h), ite_eq_right (not_or.mpr ⟨hu.2, hv.2⟩)]
+      rw [ite_eq_right (fun ⟨h, _⟩ => hσu_ne h), ite_eq_right (not_or.mpr ⟨hσu_ne, hσv_ne⟩)] at hinterp
       exact hpaths_σ u v hu.1 hv.1 path hinterp
   apply typecheck_stmt.variantSwitch_rule lenv env _ _ _ _ (σ r) _ _
     hlook_env (by rw [← henum_equiv]; exact hlookup_enum) hcoverage

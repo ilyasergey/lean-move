@@ -764,7 +764,7 @@ private lemma rmap_paths_update_with_epsilon
         PathReflectedInHeap rmap' heap r1 r2 p := by
   intro rmap' r1 r2 hr1 hr2 p hp
   have hrefs_eq : (update_with_epsilon t s_orig pe).refs = t :: pe.refs := by
-    simp only [update_with_epsilon, update_with_extension, if_pos ht_fresh]
+    simp only [update_with_epsilon, update_with_extension, ite_eq_left ht_fresh]
   rw [hrefs_eq] at hr1 hr2
   simp only [List.mem_cons] at hr1 hr2
   -- Helpers for rmap' lookup
@@ -844,7 +844,7 @@ private lemma var_consistent_extend_rmap_fresh
       · exact absurd hrt.symm (freshRefInEnv_ne_varEnv_ref t env y .validVar bt r_y bk ms hfresh hvy)
       · refine ⟨loc_v, path_v, hv_eq, ?_⟩
         show (if r_y = t then some (loc_t, path_t) else rmap.map r_y) = some (loc_v, path_v)
-        rw [if_neg hrt]; exact hrmap_r
+        rw [ite_eq_right hrt]; exact hrmap_r
 
 /-- When rmap is extended by a fresh ref t, site_consistent is preserved
     for old siteEnv entries (whose refs aren't t). -/
@@ -867,7 +867,7 @@ private lemma site_consistent_old_entry_extend_rmap
     · exact absurd hrt.symm (freshRefInEnv_ne_siteEnv_ref t env s' bt r_s bk hfresh (hrt ▸ hl))
     · refine ⟨loc_v, path_v, hv_eq', ?_⟩
       show (if r_s = t then some (loc_t, path_t) else rmap.map r_s) = some (loc_v, path_v)
-      rw [if_neg hrt]; exact hrmap_r
+      rw [ite_eq_right hrt]; exact hrmap_r
 
 /-- When rmap is extended by a fresh ref t mapped to (loc_t, path_t),
     rmap_live is preserved if readRef at (loc_t, path_t) is live. -/
@@ -888,7 +888,7 @@ private lemma rmap_live_extend_fresh
     have ⟨h1, h2⟩ := Prod.mk.inj h
     subst h1; subst h2
     exact hlive_t
-  · simp only [rmap', if_neg hrt] at hrmap_r'
+  · simp only [rmap', ite_eq_right hrt] at hrmap_r'
     have hr_old : r' ∈ env.pathEnv.refs :=
       (hrefs_sub r' hr_tracked).resolve_left hrt
     exact hwt.rmap_live r' loc path hr_old hrmap_r'
@@ -902,7 +902,7 @@ private lemma rmap_root_none_extend_fresh
     let rmap' : RefMap := { map := fun r => if r = t then some (loc_t, path_t) else rmap.map r }
     rmap'.map .root = none := by
   intro rmap'
-  simp only [rmap', if_neg (Ne.symm ht_not_root)]
+  simp only [rmap', ite_eq_right (Ne.symm ht_not_root)]
   exact hwt_root
 
 /-- When a fresh ref t is inserted into siteEnv at site s (with a type containing t),
@@ -1031,7 +1031,7 @@ private theorem preservation_copy_ref (m m' : Machine) (env : TypeEnv) (lenv : L
         rw [lookup_insert_same] at hl; injection hl with hl; subst hl
         refine ⟨val, lookup_insert_same _ _ _, loc', path, hval_eq, ?_⟩
         show (if t = t then some (loc', path) else rmap.map t) = some (loc', path)
-        rw [if_pos rfl]
+        rw [ite_eq_left rfl]
       · rw [lookup_insert_ne _ s s'' _ heq] at hl
         have ⟨v', hv', hm⟩ := site_consistent_old_entry_extend_rmap hwt t loc' path hfresh_t s'' τ' hl
         exact ⟨v', by rw [lookup_insert_ne _ s s'' _ heq]; exact hv', hm⟩
@@ -1124,7 +1124,7 @@ private theorem preservation_copy_ref (m m' : Machine) (env : TypeEnv) (lenv : L
           hp loc' path hrmap_s_orig loc_y hloc heq
       · -- v ≠ t: unchanged paths and rmap
         simp only [hroot_ne_t, hv, false_and, ite_false] at hp
-        simp only [rmap', if_neg hv] at hrmap
+        simp only [rmap', ite_eq_right hv] at hrmap
         have hv_in : v ∈ env.pathEnv.refs := by
           simp only [List.mem_cons] at hv_mem; exact hv_mem.resolve_left hv
         exact hwt.root_path_coherence v y rest hv_in hp loc_v path_v hrmap loc_y hloc heq
@@ -1171,7 +1171,7 @@ private theorem preservation_copy_ref (m m' : Machine) (env : TypeEnv) (lenv : L
             exact absurd (hwt.siteEnv_refs_in_pathEnv s' bt t bk hsite)
               ((freshRef_iff_freshRefBool t env.pathEnv).mpr hfresh_t_pathEnv)
       · -- r ≠ t: rmap'(r) = rmap(r), delegate to old
-        simp only [rmap', if_neg hrt] at hrmap_r
+        simp only [rmap', ite_eq_right hrt] at hrmap_r
         apply hwt.rmap_has_type r bt loc_r path_r hrmap_r
         rcases hcond with ⟨x', bk, ms', hvar'⟩ | ⟨s', bk, hsite⟩
         · exact Or.inl ⟨x', bk, ms', hvar'⟩
@@ -1609,7 +1609,7 @@ private theorem preservation_borrow (m : Machine) (env : TypeEnv) (lenv : LabelE
           have hrt : r_y ≠ r := Ne.symm (freshRefInEnv_ne_varEnv_ref r env y .validVar bt r_y bk_y ms_y hfresh hlook_orig)
           refine ⟨loc_v, path_v, hv_eq, ?_⟩
           show (if r_y = r then some (loc, []) else rmap.map r_y) = some (loc_v, path_v)
-          rw [if_neg hrt]; exact hrmap_r
+          rw [ite_eq_right hrt]; exact hrmap_r
       | invalidVar =>
         exact hve_invalid_consistent y τ_y ms_y hlook_y
     site_consistent := by
@@ -1619,7 +1619,7 @@ private theorem preservation_borrow (m : Machine) (env : TypeEnv) (lenv : LabelE
         rw [lookup_insert_same] at hl; injection hl with hl; subst hl
         refine ⟨Value.ref loc [], lookup_insert_same _ _ _, loc, [], rfl, ?_⟩
         show (if r = r then some (loc, []) else rmap.map r) = some (loc, [])
-        rw [if_pos rfl]
+        rw [ite_eq_left rfl]
       · rw [lookup_insert_ne _ s s'' _ heq] at hl
         have ⟨v', hv', hm⟩ := site_consistent_old_entry_extend_rmap hwt r loc [] hfresh s'' τ' hl
         exact ⟨v', by rw [lookup_insert_ne _ s s'' _ heq]; exact hv', hm⟩
@@ -1720,7 +1720,7 @@ private theorem preservation_borrow (m : Machine) (env : TypeEnv) (lenv : LabelE
         simp only [hroot_ne_r, hv_ne, false_and, ite_false] at hp
         unfold update_with_epsilon update_with_extension at hp
         simp only [hroot_ne_r, hv_ne, false_and, ite_false] at hp
-        simp only [rmap', if_neg hv_ne] at hrmap
+        simp only [rmap', ite_eq_right hv_ne] at hrmap
         exact hwt.root_path_coherence v' y rest hv_in hp loc_v path_v hrmap loc_y hloc' heq
     paths_from_non_member_empty := by
       have h_root_in_mid : Aref.root ∈ (update_with_epsilon r r env.pathEnv).refs :=
@@ -1772,7 +1772,7 @@ private theorem preservation_borrow (m : Machine) (env : TypeEnv) (lenv : LabelE
         show m.heap.readRef loc [] = some val
         unfold Heap.readRef; simp [hread, readPath]
       · -- r' ≠ r: rmap'(r') = rmap(r'), delegate to old
-        simp only [rmap', if_neg hrt] at hrmap
+        simp only [rmap', ite_eq_right hrt] at hrmap
         apply hwt.rmap_has_type r' bt loc_r path_r hrmap
         rcases hcond with ⟨x', bk', ms', hvar'⟩ | ⟨s', bk', hsite'⟩
         · have hvar_orig := hve_valid x' .validVar (.ref bt r' bk') ms' hvar' rfl
@@ -1938,7 +1938,7 @@ private theorem preservation_borrowField (m : Machine) (env : TypeEnv) (lenv : L
       · subst heq; rw [lookup_insert_same] at hl; injection hl with hl; subst hl
         refine ⟨Value.ref loc (path ++ [field]), lookup_insert_same _ _ _, loc, path ++ [field], rfl, ?_⟩
         show (if rf = rf then some (loc, path ++ [field]) else rmap.map rf) = some (loc, path ++ [field])
-        rw [if_pos rfl]
+        rw [ite_eq_left rfl]
       · rw [lookup_insert_ne _ af s' _ heq] at hl
         have hne_src : s' ≠ src := by
           intro h; subst h; rw [lookup_delete_same] at hl; simp at hl
@@ -2094,7 +2094,7 @@ private theorem preservation_borrowField (m : Machine) (env : TypeEnv) (lenv : L
     heap_loc_bound := hwt.heap_loc_bound
     rmap_root_none := by
       show (if Aref.root = rf then some (loc, path ++ [field]) else rmap.map .root) = none
-      rw [if_neg (Ne.symm hrf_not_root)]; exact hwt.rmap_root_none
+      rw [ite_eq_right (Ne.symm hrf_not_root)]; exact hwt.rmap_root_none
     no_paths_to_root := by
       have hroot_ne_rf : ¬(Aref.root = rf) := Ne.symm hrf_not_root
       intro u p hp
@@ -2180,7 +2180,7 @@ private theorem preservation_borrowField (m : Machine) (env : TypeEnv) (lenv : L
         unfold pe' update_with_extension at hp
         simp only [hroot_ne_rf, hv_ne, false_and, ite_false] at hp
         -- rmap'(v') = rmap(v') since v' ≠ rf
-        simp only [rmap', if_neg hv_ne] at hrmap_v
+        simp only [rmap', ite_eq_right hv_ne] at hrmap_v
         exact hwt.root_path_coherence v' y rest hv_in hp loc_v path_v hrmap_v loc_y hloc heq
     paths_from_non_member_empty := by
       exact update_with_extension_paths_from_non_member rf s [.field field] env.pathEnv
@@ -2244,7 +2244,7 @@ private theorem preservation_borrowField (m : Machine) (env : TypeEnv) (lenv : L
             rw [hrt] at hsite'
             exact absurd (hwt.siteEnv_refs_in_pathEnv s' bt_r rf bk' hsite') hrf_fresh_pe
       · -- r_arg ≠ rf: rmap'(r_arg) = rmap(r_arg), delegate to old
-        simp only [rmap', if_neg hrt] at hrmap_r
+        simp only [rmap', ite_eq_right hrt] at hrmap_r
         apply hwt.rmap_has_type r_arg bt_r loc_r path_r hrmap_r
         rcases hcond with ⟨x', bk', ms', hvar'⟩ | ⟨s', bk', hsite'⟩
         · exact Or.inl ⟨x', bk', ms', hvar'⟩
@@ -2353,7 +2353,7 @@ private lemma no_paths_to_root_delete_ref_node'
   simp only [delete_ref_node] at hp
   by_cases hu : u = r
   · subst hu
-    rw [if_neg (fun ⟨_, h⟩ => hr_not_root h.symm), if_pos (Or.inl rfl)] at hp
+    rw [ite_eq_right (fun ⟨_, h⟩ => hr_not_root h.symm), ite_eq_left (Or.inl rfl)] at hp
     exact hp.elim
   · by_cases hr' : Aref.root = r
     · exact absurd hr'.symm hr_not_root
@@ -2569,7 +2569,7 @@ private theorem preservation_readRef (m m' : Machine) (env : TypeEnv) (lenv : La
         intro u p hp
         simp only [delete_ref_node] at hp
         by_cases hu : u = r
-        · subst hu; rw [if_pos ⟨rfl, rfl⟩] at hp; exact hp
+        · subst hu; rw [ite_eq_left ⟨rfl, rfl⟩] at hp; exact hp
         · simp only [hu, false_or, ↓reduceIte] at hp
           exact hwt.self_loop_only_empty u p hp
       rmap_has_type := by
@@ -2602,7 +2602,7 @@ private lemma evalBinop_has_type (enumEnv : EnumEnv) (op : Binop) (bt1 bt2 bt3 :
     (heval : evalBinop op na nb = some result) :
     HasType enumEnv result bt3 := by
   cases op <;> simp only [binop_type] at hbt <;>
-    (try (cases bt1 <;> cases bt2 <;> simp at hbt)) <;>
+    (cases bt1 <;> cases bt2 <;> simp at hbt) <;>
     subst hbt <;>
     simp only [evalBinop, Option.some.injEq] at heval <;>
     (try subst heval) <;>
@@ -2681,7 +2681,7 @@ private theorem preservation_binop (m m' : Machine) (env : TypeEnv) (lenv : Labe
           rw [hva_eq] at hma; cases hma with | bool => rfl
         subst hbt1
         cases op <;> simp only [binop_type] at hbt <;>
-          (try (cases bt2 <;> simp at hbt)) <;>
+          (cases bt2 <;> simp at hbt) <;>
           subst hbt <;>
           simp only [evalBinopBool, Option.some.injEq] at heval <;>
           subst heval <;> exact HasType.bool _
@@ -2857,7 +2857,7 @@ private theorem preservation_release (m m' : Machine) (env : TypeEnv) (lenv : La
         intro u p hp
         simp only [delete_ref_node] at hp
         by_cases hu : u = r
-        · subst hu; rw [if_pos ⟨rfl, rfl⟩] at hp; exact hp
+        · subst hu; rw [ite_eq_left ⟨rfl, rfl⟩] at hp; exact hp
         · simp only [hu, false_or, ↓reduceIte] at hp
           exact hwt.self_loop_only_empty u p hp
       rmap_has_type := by
@@ -3199,7 +3199,7 @@ private theorem preservation_writeRef (m m' : Machine) (env : TypeEnv) (lenv : L
       intro u p hp
       simp only [delete_ref_node] at hp
       by_cases hu : u = r
-      · subst hu; rw [if_pos ⟨rfl, rfl⟩] at hp; exact hp
+      · subst hu; rw [ite_eq_left ⟨rfl, rfl⟩] at hp; exact hp
       · simp only [hu, false_or, ↓reduceIte] at hp
         exact hwt.self_loop_only_empty u p hp
     rmap_has_type := by
@@ -4532,7 +4532,7 @@ private theorem preservation_assign_valid_ref (m m' : Machine) (env : TypeEnv) (
       have hp' : interpret_regex ((delete_ref_node env.pathEnv r_old).paths (u, u)) p := hp
       simp only [delete_ref_node] at hp'
       by_cases hu : u = r_old
-      · subst hu; rw [if_pos ⟨rfl, rfl⟩] at hp'; exact hp'
+      · subst hu; rw [ite_eq_left ⟨rfl, rfl⟩] at hp'; exact hp'
       · simp only [hu, false_or, ↓reduceIte] at hp'
         exact hwt.self_loop_only_empty u p hp'
     rmap_has_type := by
@@ -4655,7 +4655,7 @@ private theorem preservation_freeze (m m' : Machine) (env : TypeEnv) (lenv : Lab
       · subst heq; rw [lookup_insert_same] at hl; injection hl with hl; subst hl
         refine ⟨Value.ref loc path, lookup_insert_same _ _ _, loc, path, rfl, ?_⟩
         show (if r' = r' then some (loc, path) else rmap.map r') = some (loc, path)
-        rw [if_pos rfl]
+        rw [ite_eq_left rfl]
       · rw [lookup_insert_ne _ s s' _ heq] at hl
         have hne_src : s' ≠ src := by
           intro h; subst h; rw [lookup_delete_same] at hl; simp at hl
@@ -4690,7 +4690,7 @@ private theorem preservation_freeze (m m' : Machine) (env : TypeEnv) (lenv : Lab
             rw [hr1_r'] at hp_old ⊢
             have hpeq := hwt.self_loop_only_empty r' p hp_old
             subst hpeq
-            have hrmap'_r' : rmap'.map r' = some (loc, path) := if_pos rfl
+            have hrmap'_r' : rmap'.map r' = some (loc, path) := ite_eq_left rfl
             unfold PathReflectedInHeap
             simp only [hrmap'_r']
             intro _
@@ -4705,13 +4705,13 @@ private theorem preservation_freeze (m m' : Machine) (env : TypeEnv) (lenv : Lab
           have hr1_in : r1 ∈ env.pathEnv.refs := hr1_facts.1.resolve_left hr1_ne_r'
           have hold := hwt.rmap_paths r1 r hr1_in hr_in_refs p hp_from_r
           unfold PathReflectedInHeap at hold ⊢
-          have h1 : rmap'.map r1 = rmap.map r1 := if_neg hr1_ne_r'
-          have h2 : rmap'.map r' = some (loc, path) := if_pos rfl
+          have h1 : rmap'.map r1 = rmap.map r1 := ite_eq_right hr1_ne_r'
+          have h2 : rmap'.map r' = some (loc, path) := ite_eq_left rfl
           rw [h1, h2]
           rw [hrmap] at hold
           exact hold
       · -- Case A: r2 ≠ r', paths = G(r1, r2) (old paths, unchanged)
-        simp only [if_neg hr2_r'] at hp
+        simp only [ite_eq_right hr2_r'] at hp
         have hr1_ne_r' : r1 ≠ r' := by
           intro heq; rw [heq] at hp
           exact hwt.paths_from_non_member_empty r' r2 p hr'_fresh_pe hr'_not_root
@@ -4721,8 +4721,8 @@ private theorem preservation_freeze (m m' : Machine) (env : TypeEnv) (lenv : Lab
         have hr2_in : r2 ∈ env.pathEnv.refs := hr2_facts.1.resolve_left hr2_ne_r'
         have hold := hwt.rmap_paths r1 r2 hr1_in hr2_in p hp
         unfold PathReflectedInHeap at hold ⊢
-        have h1 : rmap'.map r1 = rmap.map r1 := if_neg hr1_ne_r'
-        have h2 : rmap'.map r2 = rmap.map r2 := if_neg hr2_ne_r'
+        have h1 : rmap'.map r1 = rmap.map r1 := ite_eq_right hr1_ne_r'
+        have h2 : rmap'.map r2 = rmap.map r2 := ite_eq_right hr2_ne_r'
         rw [h1, h2]
         exact hold
     varEnv_refs_in_pathEnv := by
@@ -4849,7 +4849,7 @@ private theorem preservation_freeze (m m' : Machine) (env : TypeEnv) (lenv : Lab
           simp [interpret_regex] at hp_old
         · -- From old paths (.root, r): rmap'(r') = some (loc, path) = rmap(r)
           -- Extract loc_v = loc, path_v = path from hrmap_v
-          have hrmap'_r' : rmap'.map r' = some (loc, path) := if_pos rfl
+          have hrmap'_r' : rmap'.map r' = some (loc, path) := ite_eq_left rfl
           rw [hrmap'_r'] at hrmap_v
           simp only [Option.some.injEq, Prod.mk.injEq] at hrmap_v
           rw [← hrmap_v.1] at heq; rw [← hrmap_v.2]
@@ -4864,7 +4864,7 @@ private theorem preservation_freeze (m m' : Machine) (env : TypeEnv) (lenv : Lab
           · exact absurd h hv_r'
           · exact h
         -- rmap'(v) = rmap(v) since v ≠ r'
-        simp only [rmap', if_neg hv_r'] at hrmap_v
+        simp only [rmap', ite_eq_right hv_r'] at hrmap_v
         exact hwt.root_path_coherence v y rest hv_in hp loc_v path_v hrmap_v loc_y hloc heq
     paths_from_non_member_empty :=
       consume_ref_transfer_paths_from_non_member env.pathEnv r r' hwt.paths_from_non_member_empty
@@ -4914,7 +4914,7 @@ private theorem preservation_freeze (m m' : Machine) (env : TypeEnv) (lenv : Lab
             rw [hrt] at hsite'
             exact absurd (hwt.siteEnv_refs_in_pathEnv s' bt_arg r' bk' hsite') hr'_fresh_pe
       · -- r_arg ≠ r': rmap'(r_arg) = rmap(r_arg), delegate to old
-        simp only [rmap', if_neg hrt] at hrmap_arg
+        simp only [rmap', ite_eq_right hrt] at hrmap_arg
         apply hwt.rmap_has_type r_arg bt_arg loc_arg path_arg hrmap_arg
         rcases hcond with ⟨x', bk', ms', hvar'⟩ | ⟨s', bk', hsite'⟩
         · exact Or.inl ⟨x', bk', ms', hvar'⟩
@@ -7431,7 +7431,7 @@ private theorem preservation_vecLen (m m' : Machine) (env : TypeEnv) (lenv : Lab
       intro u p hp
       simp only [delete_ref_node] at hp
       by_cases hu : u = r
-      · subst hu; rw [if_pos ⟨rfl, rfl⟩] at hp; exact hp
+      · subst hu; rw [ite_eq_left ⟨rfl, rfl⟩] at hp; exact hp
       · simp only [hu, false_or, ↓reduceIte] at hp
         exact hwt.self_loop_only_empty u p hp
     rmap_has_type := by
@@ -7722,7 +7722,7 @@ private theorem preservation_vecPopBack (m m' : Machine) (env : TypeEnv) (lenv :
         intro u p hp
         simp only [delete_ref_node] at hp
         by_cases hu : u = r
-        · subst hu; rw [if_pos ⟨rfl, rfl⟩] at hp; exact hp
+        · subst hu; rw [ite_eq_left ⟨rfl, rfl⟩] at hp; exact hp
         · simp only [hu, false_or, ↓reduceIte] at hp
           exact hwt.self_loop_only_empty u p hp
       rmap_has_type := by
@@ -8028,7 +8028,7 @@ private theorem preservation_vecPushBack (m m' : Machine) (env : TypeEnv) (lenv 
       intro u p hp
       simp only [delete_ref_node] at hp
       by_cases hu : u = r
-      · subst hu; rw [if_pos ⟨rfl, rfl⟩] at hp; exact hp
+      · subst hu; rw [ite_eq_left ⟨rfl, rfl⟩] at hp; exact hp
       · simp only [hu, false_or, ↓reduceIte] at hp; exact hwt.self_loop_only_empty u p hp
     rmap_has_type := by
       intro r' bt loc' path' hrmap' hcond
@@ -8401,7 +8401,7 @@ private theorem preservation_vecSwap (m m' : Machine) (env : TypeEnv) (lenv : La
           intro u p hp
           simp only [delete_ref_node] at hp
           by_cases hu : u = r
-          · subst hu; rw [if_pos ⟨rfl, rfl⟩] at hp; exact hp
+          · subst hu; rw [ite_eq_left ⟨rfl, rfl⟩] at hp; exact hp
           · simp only [hu, false_or, ↓reduceIte] at hp; exact hwt.self_loop_only_empty u p hp
         rmap_has_type := by
           intro r' bt loc' path' hrmap' hcond
@@ -8582,14 +8582,14 @@ private theorem preservation_vecImmBorrow (m m' : Machine) (env : TypeEnv) (lenv
             · exact absurd hrt.symm (freshRefInEnv_ne_varEnv_ref rf env y .validVar bt r_y bk ms hfresh hvy)
             · refine ⟨loc_v, path_v, hv_eq, ?_⟩
               show (if r_y = rf then _ else rmap.map r_y) = _
-              rw [if_neg hrt]; exact hrmap_r
+              rw [ite_eq_right hrt]; exact hrmap_r
       site_consistent := by
         intro s' τ' hl
         by_cases heq : s' = s
         · subst heq; rw [lookup_insert_same] at hl; injection hl with hl; subst hl
           refine ⟨Value.ref elemLoc [], lookup_insert_same _ _ _, elemLoc, [], rfl, ?_⟩
           show (if rf = rf then some (elemLoc, []) else rmap.map rf) = some (elemLoc, [])
-          rw [if_pos rfl]
+          rw [ite_eq_left rfl]
         · rw [lookup_insert_ne _ s s' _ heq] at hl
           have hne_src : s' ≠ src := by
             intro h; subst h; rw [lookup_delete_delete_first_none] at hl; cases hl
@@ -8606,7 +8606,7 @@ private theorem preservation_vecImmBorrow (m m' : Machine) (env : TypeEnv) (lenv
             · exact absurd hrt.symm (freshRefInEnv_ne_siteEnv_ref rf env s' bt r_s bk' hfresh (hrt ▸ hl))
             · refine ⟨loc_v, path_v, hv_eq', ?_⟩
               show (if r_s = rf then _ else rmap.map r_s) = _
-              rw [if_neg hrt]; exact hrmap_r
+              rw [ite_eq_right hrt]; exact hrmap_r
       rmap_live := by
         intro r' l p hr'_tracked hrmap_r'
         rw [hrefs_eq] at hr'_tracked
@@ -8615,7 +8615,7 @@ private theorem preservation_vecImmBorrow (m m' : Machine) (env : TypeEnv) (lenv
         · subst hrt; simp only [rmap', ite_true] at hrmap_r'
           obtain ⟨h1, h2⟩ := Prod.mk.inj (Option.some.inj hrmap_r')
           subst h1; subst h2; exact hreadRef_new ▸ fun h => nomatch h
-        · simp only [rmap', if_neg hrt] at hrmap_r'
+        · simp only [rmap', ite_eq_right hrt] at hrmap_r'
           have hr'_old : r' ∈ env.pathEnv.refs := hr'_tracked.resolve_left hrt
           have hlive := hwt.rmap_live r' l p hr'_old hrmap_r'
           exact hreadRef_old l p (readRef_implies_read m.heap l p hlive) ▸ hlive
@@ -8760,7 +8760,7 @@ private theorem preservation_vecImmBorrow (m m' : Machine) (env : TypeEnv) (lenv
       heap_loc_bound := heap_loc_bound_after_alloc m.heap elem hwt.heap_loc_bound
       rmap_root_none := by
         show (if Aref.root = rf then some (elemLoc, []) else rmap.map .root) = none
-        rw [if_neg (Ne.symm hrf_not_root)]; exact hwt.rmap_root_none
+        rw [ite_eq_right (Ne.symm hrf_not_root)]; exact hwt.rmap_root_none
       no_paths_to_root := by
         have hroot_ne_rf : ¬(Aref.root = rf) := Ne.symm hrf_not_root
         intro u p hp
@@ -8793,7 +8793,7 @@ private theorem preservation_vecImmBorrow (m m' : Machine) (env : TypeEnv) (lenv
           have hv_ne : ¬(v' = rf) := fun h => by subst h; exact absurd hv_in hrf_fresh_pe
           unfold pe' update_with_extension at hp
           simp only [hroot_ne_rf, hv_ne, false_and, ite_false] at hp
-          simp only [rmap', if_neg hv_ne] at hrmap_v
+          simp only [rmap', ite_eq_right hv_ne] at hrmap_v
           exact hwt.root_path_coherence v' y rest hv_in hp loc_v path_v hrmap_v loc_y hloc heq_loc
       paths_from_non_member_empty :=
         update_with_extension_paths_from_non_member rf s_ref [.vecElem] env.pathEnv
@@ -8830,7 +8830,7 @@ private theorem preservation_vecImmBorrow (m m' : Machine) (env : TypeEnv) (lenv
               rw [hrt] at hsite'
               exact absurd (hwt.siteEnv_refs_in_pathEnv s' bt_r rf bk' hsite') hrf_fresh_pe
         · -- r_arg ≠ rf
-          simp only [rmap', if_neg hrt] at hrmap_r
+          simp only [rmap', ite_eq_right hrt] at hrmap_r
           have hold := hwt.rmap_has_type r_arg bt_r loc_r path_r hrmap_r
           rcases hcond with ⟨x', bk', ms', hvar'⟩ | ⟨s', bk', hsite'⟩
           · obtain ⟨val, hread, hht⟩ := hold (Or.inl ⟨x', bk', ms', hvar'⟩)
@@ -8974,14 +8974,14 @@ private theorem preservation_vecMutBorrow (m m' : Machine) (env : TypeEnv) (lenv
             · exact absurd hrt.symm (freshRefInEnv_ne_varEnv_ref rf env y .validVar bt r_y bk ms hfresh hvy)
             · refine ⟨loc_v, path_v, hv_eq, ?_⟩
               show (if r_y = rf then _ else rmap.map r_y) = _
-              rw [if_neg hrt]; exact hrmap_r
+              rw [ite_eq_right hrt]; exact hrmap_r
       site_consistent := by
         intro s' τ' hl
         by_cases heq : s' = s
         · subst heq; rw [lookup_insert_same] at hl; injection hl with hl; subst hl
           refine ⟨Value.ref elemLoc [], lookup_insert_same _ _ _, elemLoc, [], rfl, ?_⟩
           show (if rf = rf then some (elemLoc, []) else rmap.map rf) = some (elemLoc, [])
-          rw [if_pos rfl]
+          rw [ite_eq_left rfl]
         · rw [lookup_insert_ne _ s s' _ heq] at hl
           have hne_src : s' ≠ src := by
             intro h; subst h; rw [lookup_delete_delete_first_none] at hl; cases hl
@@ -8998,7 +8998,7 @@ private theorem preservation_vecMutBorrow (m m' : Machine) (env : TypeEnv) (lenv
             · exact absurd hrt.symm (freshRefInEnv_ne_siteEnv_ref rf env s' bt r_s bk' hfresh (hrt ▸ hl))
             · refine ⟨loc_v, path_v, hv_eq', ?_⟩
               show (if r_s = rf then _ else rmap.map r_s) = _
-              rw [if_neg hrt]; exact hrmap_r
+              rw [ite_eq_right hrt]; exact hrmap_r
       rmap_live := by
         intro r' l p hr'_tracked hrmap_r'
         rw [hrefs_eq] at hr'_tracked
@@ -9007,7 +9007,7 @@ private theorem preservation_vecMutBorrow (m m' : Machine) (env : TypeEnv) (lenv
         · subst hrt; simp only [rmap', ite_true] at hrmap_r'
           obtain ⟨h1, h2⟩ := Prod.mk.inj (Option.some.inj hrmap_r')
           subst h1; subst h2; exact hreadRef_new ▸ fun h => nomatch h
-        · simp only [rmap', if_neg hrt] at hrmap_r'
+        · simp only [rmap', ite_eq_right hrt] at hrmap_r'
           have hr'_old : r' ∈ env.pathEnv.refs := hr'_tracked.resolve_left hrt
           have hlive := hwt.rmap_live r' l p hr'_old hrmap_r'
           exact hreadRef_old l p (readRef_implies_read m.heap l p hlive) ▸ hlive
@@ -9146,7 +9146,7 @@ private theorem preservation_vecMutBorrow (m m' : Machine) (env : TypeEnv) (lenv
       heap_loc_bound := heap_loc_bound_after_alloc m.heap elem hwt.heap_loc_bound
       rmap_root_none := by
         show (if Aref.root = rf then some (elemLoc, []) else rmap.map .root) = none
-        rw [if_neg (Ne.symm hrf_not_root)]; exact hwt.rmap_root_none
+        rw [ite_eq_right (Ne.symm hrf_not_root)]; exact hwt.rmap_root_none
       no_paths_to_root := by
         have hroot_ne_rf : ¬(Aref.root = rf) := Ne.symm hrf_not_root
         intro u p hp
@@ -9176,7 +9176,7 @@ private theorem preservation_vecMutBorrow (m m' : Machine) (env : TypeEnv) (lenv
         · have hv_ne : ¬(v' = rf) := fun h => by subst h; exact absurd hv_in hrf_fresh_pe
           unfold pe' update_with_extension at hp
           simp only [hroot_ne_rf, hv_ne, false_and, ite_false] at hp
-          simp only [rmap', if_neg hv_ne] at hrmap_v
+          simp only [rmap', ite_eq_right hv_ne] at hrmap_v
           exact hwt.root_path_coherence v' y rest hv_in hp loc_v path_v hrmap_v loc_y hloc heq_loc
       paths_from_non_member_empty :=
         update_with_extension_paths_from_non_member rf s_ref [.vecElem] env.pathEnv
@@ -9212,7 +9212,7 @@ private theorem preservation_vecMutBorrow (m m' : Machine) (env : TypeEnv) (lenv
               rw [lookup_delete_ne _ idx s' hne_idx, lookup_delete_ne _ src s' hne_src] at hsite'
               rw [hrt] at hsite'
               exact absurd (hwt.siteEnv_refs_in_pathEnv s' bt_r rf bk' hsite') hrf_fresh_pe
-        · simp only [rmap', if_neg hrt] at hrmap_r
+        · simp only [rmap', ite_eq_right hrt] at hrmap_r
           have hold := hwt.rmap_has_type r_arg bt_r loc_r path_r hrmap_r
           rcases hcond with ⟨x', bk', ms', hvar'⟩ | ⟨s', bk', hsite'⟩
           · obtain ⟨val, hread, hht⟩ := hold (Or.inl ⟨x', bk', ms', hvar'⟩)
@@ -9693,7 +9693,7 @@ private theorem buildRefFieldEnvRmap_old_ref (r_old : Aref) (r : Aref) (bk : Bor
           from propext ⟨hfresh, False.elim⟩, not_false_eq_true, ↓reduceIte]
         exact List.mem_cons_of_mem _ h_old
       rw [ih _ _ hmem]
-      simp only [if_neg hne]
+      simp only [ite_eq_right hne]
 
 /-- If r' is tracked in the result env and the rmap mapping is unchanged (hold case),
     then r' was already tracked in the original env. -/
@@ -9740,7 +9740,7 @@ private theorem buildRefFieldEnvRmap_map_cases_tracked (r : Aref) (bk : Borrowin
           refine ⟨hmem_old, ?_⟩
           simp only [inner_rmap] at hhold
           have hne : r' ≠ nextFreshRefInEnv env := fun h => hfresh (h ▸ hmem_old)
-          simp [if_neg hne] at hhold
+          simp [ite_eq_right hne] at hhold
           exact hhold
       · -- Right case from IH: maps to field path
         exact Or.inr ⟨f, bt_f, hf_lookup, hf_map⟩
@@ -9841,7 +9841,7 @@ private theorem buildRefFieldEnvRmap_field_consistent (r : Aref) (bk : Borrowing
           some (loc, pathR ++ [qualify f])
         rw [buildRefFieldEnvRmap_old_ref (nextFreshRefInEnv env) r bk fentries qualify loc pathR rest env' rmap' hmem_pe]
         show (if nextFreshRefInEnv env = nextFreshRefInEnv env then some (loc, pathR ++ [qualify f]) else rmap.map (nextFreshRefInEnv env)) = some (loc, pathR ++ [qualify f])
-        rw [if_pos rfl]
+        rw [ite_eq_left rfl]
     · -- tail case
       have huniq_tl : ∀ f', (f', s) ∈ rest → f' = f :=
         fun f' hf' => huniq f' (List.mem_cons_of_mem _ hf')
@@ -10056,7 +10056,7 @@ private theorem addRefFieldSites_root_path_coherence (r : Aref) (bk : BorrowingK
               [.field (qualify hd.1)] env.pathEnv).paths (.root, v))
               (.root_to_var y' :: rest') := hp'
           simp only [update_with_extension, hroot_ne_z, hv_ne, false_and, ite_false] at hp_uwe
-          simp only [if_neg hv_ne] at hrmap_v
+          simp only [ite_eq_right hv_ne] at hrmap_v
           exact hold v y' rest' hv_old hp_uwe loc_v path_v hrmap_v loc_y hloc heq
       · -- self_loop_only_empty for stepped env
         exact self_loop_only_empty_uwe' _ r _ _ hself
@@ -10081,7 +10081,7 @@ private theorem addRefFieldSites_root_path_coherence (r : Aref) (bk : BorrowingK
         · subst hu_z; simp only [ite_true]
           have hr_ne_v : r ≠ v := fun h => hv_not_old (h ▸ hr_mem)
           exact no_match_der _ (fun q hq => hpaths_to_nm r v q hv_not_old hv_ne_root hr_ne_v hq) p
-        · simp only [if_neg hu_z]
+        · simp only [ite_eq_right hu_z]
           exact hpaths_to_nm u v p hv_not_old hv_ne_root huv_ne
       · -- rmap_step root none
         dsimp only; simp [hroot_ne_z, hrmap_root_none]
@@ -10188,7 +10188,7 @@ private theorem addRefFieldSites_rmap_paths (r : Aref) (bk : BorrowingKind)
           simp only [der, List.foldl] at hp
           have hold_p := hold r r2 hr_mem hr2_mem (.field (qualify hd.1) :: p) hp
           unfold PathReflectedInHeap at hold_p ⊢; dsimp only
-          simp only [if_neg hr2_ne]
+          simp only [ite_eq_right hr2_ne]
           cases hrmap_r2 : rmap.map r2 with
           | none => simp
           | some lr2 =>
@@ -10207,7 +10207,7 @@ private theorem addRefFieldSites_rmap_paths (r : Aref) (bk : BorrowingKind)
           subst hs2_eq
           have hold_p := hold r1 r hr1_mem hr_mem s1 hinterp1
           unfold PathReflectedInHeap at hold_p ⊢; dsimp only
-          simp only [if_neg hr1_ne]
+          simp only [ite_eq_right hr1_ne]
           cases hrmap_r1 : rmap.map r1 with
           | none => simp
           | some lr1 =>
@@ -10225,7 +10225,7 @@ private theorem addRefFieldSites_rmap_paths (r : Aref) (bk : BorrowingKind)
           simp only [update_with_extension, hr1_ne, hr2_ne, false_and, ite_false] at hp
           have hold_p := hold r1 r2 hr1_mem hr2_mem p hp
           unfold PathReflectedInHeap at hold_p ⊢; dsimp only
-          rw [if_neg hr1_ne, if_neg hr2_ne]
+          rw [ite_eq_right hr1_ne, ite_eq_right hr2_ne]
           exact hold_p
       · -- self_loop_only_empty for stepped env
         exact self_loop_only_empty_uwe' _ r _ _ hself
@@ -10250,7 +10250,7 @@ private theorem addRefFieldSites_rmap_paths (r : Aref) (bk : BorrowingKind)
         · subst hu_z; simp only [ite_true]
           have hr_ne_v : r ≠ v := fun h => hv_not_old (h ▸ hr_mem)
           exact no_match_der _ (fun q hq => hpaths_to_nm r v q hv_not_old hv_ne_root hr_ne_v hq) p
-        · simp only [if_neg hu_z]
+        · simp only [ite_eq_right hu_z]
           exact hpaths_to_nm u v p hv_not_old hv_ne_root huv_ne
       · -- paths_from_non_member
         intro u v p hu_nm hu_ne_root huv_ne
@@ -10273,7 +10273,7 @@ private theorem addRefFieldSites_rmap_paths (r : Aref) (bk : BorrowingKind)
         · subst hv_z; simp only [ite_true]
           have hr_ne_u : r ≠ u := fun h => hu_not_old (h ▸ hr_mem)
           exact no_match_extend [.field (qualify hd.1)] (fun q hq => hpaths_from_nm u r q hu_not_old hu_ne_root (Ne.symm hr_ne_u) hq) p
-        · simp only [if_neg hv_z]
+        · simp only [ite_eq_right hv_z]
           exact hpaths_from_nm u v p hu_not_old hu_ne_root huv_ne
       · -- rmap_step root none
         dsimp only; simp [hroot_ne_z, hrmap_root_none]
@@ -11008,7 +11008,7 @@ private theorem preservation_variantSwitch (m m' : Machine) (env : TypeEnv) (len
             change interpret_regex ((delete_ref_node env.pathEnv r).paths (u, u)) p at hp
             simp only [delete_ref_node] at hp
             by_cases hu : u = r
-            · subst hu; rw [if_pos ⟨rfl, rfl⟩] at hp; exact hp
+            · subst hu; rw [ite_eq_left ⟨rfl, rfl⟩] at hp; exact hp
             · simp only [hu, false_or, ↓reduceIte] at hp
               exact hwt.self_loop_only_empty u p hp)
     -- 13. Construct WellTypedState
@@ -11059,7 +11059,7 @@ private theorem preservation_variantSwitch (m m' : Machine) (env : TypeEnv) (len
         change interpret_regex ((delete_ref_node env.pathEnv r).paths (u, u)) p at hp
         simp only [delete_ref_node] at hp
         by_cases hu : u = r
-        · subst hu; rw [if_pos ⟨rfl, rfl⟩] at hp; exact hp
+        · subst hu; rw [ite_eq_left ⟨rfl, rfl⟩] at hp; exact hp
         · simp only [hu, false_or, ↓reduceIte] at hp
           exact hwt.self_loop_only_empty u p hp
       rmap_has_type := by

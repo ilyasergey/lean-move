@@ -14,9 +14,13 @@
  limitations under the License.
 -/
 
+module
+
 import Batteries.Data.HashMap
 import Aesop
 import Mathlib.Tactic.Convert
+
+@[expose] public section
 
 /-- Represents an associative map based on lists of pairs -/
 structure AssocMap (K V : Type) where
@@ -248,7 +252,7 @@ private theorem list_lookup_filter_ne {K V : Type} [DecidableEq K]
       have hfilt : ((hk, hv) :: rest).filter (fun p => p.fst != k)
           = (hk, hv) :: rest.filter (fun p => p.fst != k) := by simp [List.filter, hbne]
       rw [hfilt]; simp only [List.lookup]
-      split <;> [rfl; exact ih]
+      simp_all only [ne_eq, bne_iff_ne, not_false_eq_true, List.filter_cons_of_pos]
 
 /-- Helper: filtering out all entries with key `k` makes lookup `k` return none -/
 private theorem list_lookup_filter_self {K V : Type} [DecidableEq K]

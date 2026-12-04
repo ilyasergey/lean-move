@@ -969,7 +969,6 @@ theorem initState_safe (f : FunDef) (lenv : LabelEnv) (enumEnv : EnumEnv) (funEn
       -- Get the entry block env from lenv
       obtain ⟨entryLabel, entryBody⟩ := entryBlock
       have hhead' := hhead
-      simp only at hhead'
       -- The entry block is in f.blocks (by head?)
       have hentry_in : ⟨entryLabel, entryBody⟩ ∈ f.blocks := by
         cases hbl : f.blocks with
