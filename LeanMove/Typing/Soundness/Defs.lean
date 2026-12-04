@@ -214,7 +214,7 @@ theorem RefMap.extendWithReturns_preserves (rmap : RefMap) (siteEnv : SiteEnv)
           | ref loc path =>
             apply ih _ vs _ hne_ss
             show (if r = r' then some (loc, path) else rmap.map r) = some p
-            rw [if_neg (Ne.symm hr'ne)]
+            rw [ite_eq_right (Ne.symm hr'ne)]
             exact h
           | int _ => exact ih rmap vs h hne_ss
           | bool _ => exact ih rmap vs h hne_ss
@@ -250,7 +250,7 @@ theorem RefMap.extendWithReturns_preserves_none (rmap : RefMap) (siteEnv : SiteE
           | ref loc path =>
             apply ih _ vs _ hne_ss
             show (if r = r' then some (loc, path) else rmap.map r) = none
-            rw [if_neg (Ne.symm hr'ne)]
+            rw [ite_eq_right (Ne.symm hr'ne)]
             exact h
           | int _ => exact ih rmap vs h hne_ss
           | bool _ => exact ih rmap vs h hne_ss
@@ -978,7 +978,7 @@ private theorem writePath_map_lookup_eq
     dsimp only [List.map, Prod.fst, Prod.snd]
     by_cases hkf : k = f
     · subst hkf; simp [List.lookup]
-    · simp only [if_neg hkf, List.lookup,
+    · simp only [ite_eq_right hkf, List.lookup,
                   show (f == k) = false from beq_eq_false_iff_ne.mpr (Ne.symm hkf)]
       exact ih (by simp only [List.lookup,
                     show (f == k) = false from beq_eq_false_iff_ne.mpr (Ne.symm hkf)] at hne; exact hne)
@@ -999,7 +999,7 @@ private theorem writePath_map_lookup_ne
     · subst hkf  -- eliminates f, replaces with k; hne becomes f' ≠ k
       simp only [ite_true, List.lookup,
                   show (f' == k) = false from beq_eq_false_iff_ne.mpr hne, ih]
-    · simp only [if_neg hkf, List.lookup, ih]
+    · simp only [ite_eq_right hkf, List.lookup, ih]
 
 /-- After writePath at a path, readPath at the same path returns the written value. -/
 theorem readPath_after_writePath_same (v : Value) (path : List Field) (w v' : Value) :

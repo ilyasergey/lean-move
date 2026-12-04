@@ -291,8 +291,8 @@ lemma delete_ref_node_paths_involving_r (pe : PathEnv) (r : Aref) (u v : Aref)
     (huv : u ≠ v) (h : u = r ∨ v = r) : (delete_ref_node pe r).paths (u, v) = Regex.empty := by
   simp only [delete_ref_node]
   rcases h with rfl | rfl
-  · rw [if_neg (fun ⟨_, h⟩ => huv h.symm), if_pos (Or.inl rfl)]
-  · rw [if_neg (fun ⟨h, _⟩ => huv h), if_pos (Or.inr rfl)]
+  · rw [ite_eq_right (fun ⟨_, h⟩ => huv h.symm), ite_eq_left (Or.inl rfl)]
+  · rw [ite_eq_right (fun ⟨h, _⟩ => huv h), ite_eq_left (Or.inr rfl)]
 
 lemma delete_ref_node_paths_self (pe : PathEnv) (r : Aref) :
     (delete_ref_node pe r).paths (r, r) = Regex.ε := by
@@ -301,7 +301,7 @@ lemma delete_ref_node_paths_self (pe : PathEnv) (r : Aref) :
 lemma delete_ref_node_paths_not_involving_r (pe : PathEnv) (r : Aref) (u v : Aref)
     (hu : u ≠ r) (hv : v ≠ r) : (delete_ref_node pe r).paths (u, v) = pe.paths (u, v) := by
   simp only [delete_ref_node]
-  rw [if_neg (fun ⟨h, _⟩ => hu h), if_neg (not_or.mpr ⟨hu, hv⟩)]
+  rw [ite_eq_right (fun ⟨h, _⟩ => hu h), ite_eq_right (not_or.mpr ⟨hu, hv⟩)]
 
 /-- A path from root is a "borrow path" for variable x if it accepts [.root_to_var x].
     This happens when the path is char (.root_to_var x) or concat ε (char (.root_to_var x)). -/
@@ -391,7 +391,7 @@ lemma delete_ref_node_wellformed (pe : PathEnv) (r : Aref) (hwf : PathEnv.WellFo
     by_cases hur : u = r
     · subst hur; simp only [delete_ref_node, and_self, ↓reduceIte, interpret_regex]
     · simp only [delete_ref_node]
-      rw [if_neg (fun ⟨h, _⟩ => hur h), if_neg (not_or.mpr ⟨hur, hur⟩)]
+      rw [ite_eq_right (fun ⟨h, _⟩ => hur h), ite_eq_right (not_or.mpr ⟨hur, hur⟩)]
       exact hwf.self_loop_accepts_nil u
 
 /-- nextFreshRef always returns a .refid, never .root or .paramRef -/
@@ -976,14 +976,14 @@ lemma update_with_extension_wellformed (z x : Aref) (path : List PathElement) (p
     -- v = .root ≠ z, so neither u=z∧v=z nor v=z applies; u ≠ z so u=z doesn't apply
     have hnotboth : ¬(u = z ∧ Aref.root = z) := fun ⟨_, h⟩ => hz_not_root h.symm
     have hroot_ne_z : ¬(Aref.root = z) := fun h => hz_not_root h.symm
-    rw [if_neg hnotboth, if_neg hroot_ne_z, if_neg hu_ne_z]
+    rw [ite_eq_right hnotboth, ite_eq_right hroot_ne_z, ite_eq_right hu_ne_z]
     exact hwf.from_untracked_to_root_empty u hu_notin huroot
   · -- self_loop_accepts_nil
     intro u
     by_cases huz : u = z
     · rw [huz]; simp only [update_with_extension, and_self, ↓reduceIte, interpret_regex]
     · simp only [update_with_extension]
-      rw [if_neg (fun ⟨h, _⟩ => huz h), if_neg huz, if_neg huz]
+      rw [ite_eq_right (fun ⟨h, _⟩ => huz h), ite_eq_right huz, ite_eq_right huz]
       exact hwf.self_loop_accepts_nil u
 
 /-- update_with_epsilon preserves WellFormed -/
@@ -1018,7 +1018,7 @@ lemma extend_with_star_wellformed (target source : Aref) (pe : PathEnv)
     intro r hr
     obtain ⟨hr_ne, hr_notin⟩ := hmem_ext r hr
     simp only [extend_with_star]
-    rw [if_neg (fun ⟨h, _⟩ => hnotz h), if_neg hr_ne, if_neg hnotz]
+    rw [ite_eq_right (fun ⟨h, _⟩ => hnotz h), ite_eq_right hr_ne, ite_eq_right hnotz]
     exact hwf.refs_complete r hr_notin
   · -- root_in_refs
     simp only [extend_with_star]
@@ -1029,14 +1029,14 @@ lemma extend_with_star_wellformed (target source : Aref) (pe : PathEnv)
     intro u hu huroot
     obtain ⟨hu_ne, hu_notin⟩ := hmem_ext u hu
     simp only [extend_with_star]
-    rw [if_neg (fun ⟨_, h⟩ => hnotz h), if_neg hnotz, if_neg hu_ne]
+    rw [ite_eq_right (fun ⟨_, h⟩ => hnotz h), ite_eq_right hnotz, ite_eq_right hu_ne]
     exact hwf.from_untracked_to_root_empty u hu_notin huroot
   · -- self_loop_accepts_nil
     intro u
     by_cases hut : u = target
     · rw [hut]; simp only [extend_with_star, and_self, ↓reduceIte, interpret_regex]
     · simp only [extend_with_star]
-      rw [if_neg (fun ⟨h, _⟩ => hut h), if_neg hut, if_neg hut]
+      rw [ite_eq_right (fun ⟨h, _⟩ => hut h), ite_eq_right hut, ite_eq_right hut]
       exact hwf.self_loop_accepts_nil u
 
 lemma extend_with_star_no_outbound_wellformed (target source : Aref) (pe : PathEnv)
@@ -1061,7 +1061,7 @@ lemma extend_with_star_no_outbound_wellformed (target source : Aref) (pe : PathE
     intro r hr
     obtain ⟨hr_ne, hr_notin⟩ := hmem_ext r hr
     simp only [extend_with_star_no_outbound]
-    rw [if_neg (fun ⟨h, _⟩ => hnotz h), if_neg hr_ne, if_neg hnotz]
+    rw [ite_eq_right (fun ⟨h, _⟩ => hnotz h), ite_eq_right hr_ne, ite_eq_right hnotz]
     exact hwf.refs_complete r hr_notin
   · -- root_in_refs
     simp only [extend_with_star_no_outbound]
@@ -1072,14 +1072,14 @@ lemma extend_with_star_no_outbound_wellformed (target source : Aref) (pe : PathE
     intro u hu huroot
     obtain ⟨hu_ne, hu_notin⟩ := hmem_ext u hu
     simp only [extend_with_star_no_outbound]
-    rw [if_neg (fun ⟨_, h⟩ => hnotz h), if_neg hnotz, if_neg hu_ne]
+    rw [ite_eq_right (fun ⟨_, h⟩ => hnotz h), ite_eq_right hnotz, ite_eq_right hu_ne]
     exact hwf.from_untracked_to_root_empty u hu_notin huroot
   · -- self_loop_accepts_nil
     intro u
     by_cases hut : u = target
     · rw [hut]; simp only [extend_with_star_no_outbound, and_self, ↓reduceIte, interpret_regex]
     · simp only [extend_with_star_no_outbound]
-      rw [if_neg (fun ⟨h, _⟩ => hut h), if_neg hut, if_neg hut]
+      rw [ite_eq_right (fun ⟨h, _⟩ => hut h), ite_eq_right hut, ite_eq_right hut]
       exact hwf.self_loop_accepts_nil u
 
 /-- List.foldl preserves a property when each step preserves it for list elements -/
@@ -1152,7 +1152,7 @@ lemma garbage_collect_wellformed (pe : PathEnv) (r : Aref) (hwf : PathEnv.WellFo
     by_cases hur : u = r
     · rw [hur]; simp only [garbage_collect, and_self, ↓reduceIte, interpret_regex]
     · simp only [garbage_collect]
-      rw [if_neg (fun ⟨h, _⟩ => hur h), if_neg (not_or.mpr ⟨hur, hur⟩)]
+      rw [ite_eq_right (fun ⟨h, _⟩ => hur h), ite_eq_right (not_or.mpr ⟨hur, hur⟩)]
       exact hwf.self_loop_accepts_nil u
 
 /-- consume_ref_transfer preserves WellFormed.
@@ -1251,14 +1251,14 @@ lemma delete_ref_node_paths_from_non_member (pe : PathEnv) (r : Aref)
   by_cases hur : u = r
   · have hvr : v ≠ r := fun h => huv (hur.trans h.symm)
     simp only [delete_ref_node]; rw [hur]
-    rw [if_neg (fun ⟨_, h⟩ => hvr h), if_pos (Or.inl rfl)]
+    rw [ite_eq_right (fun ⟨_, h⟩ => hvr h), ite_eq_left (Or.inl rfl)]
     exact not_false
   · have hu_not_in : u ∉ pe.refs := fun hc => hur (Decidable.not_not.mp (hu hc))
     simp only [delete_ref_node]
     by_cases hvr : v = r
-    · rw [hvr, if_neg (fun ⟨h, _⟩ => hur h), if_pos (Or.inr rfl)]
+    · rw [hvr, ite_eq_right (fun ⟨h, _⟩ => hur h), ite_eq_left (Or.inr rfl)]
       exact not_false
-    · rw [if_neg (fun ⟨h, _⟩ => hur h), if_neg (not_or.mpr ⟨hur, hvr⟩)]
+    · rw [ite_eq_right (fun ⟨h, _⟩ => hur h), ite_eq_right (not_or.mpr ⟨hur, hvr⟩)]
       exact h_from u v p hu_not_in huroot huv
 
 /-- delete_ref_node preserves paths_to_non_member_empty -/
@@ -1271,14 +1271,14 @@ lemma delete_ref_node_paths_to_non_member (pe : PathEnv) (r : Aref)
   by_cases hvr : v = r
   · have hur : u ≠ r := fun h => huv (h.trans hvr.symm)
     simp only [delete_ref_node]; rw [hvr]
-    rw [if_neg (fun ⟨h, _⟩ => hur h), if_pos (Or.inr rfl)]
+    rw [ite_eq_right (fun ⟨h, _⟩ => hur h), ite_eq_left (Or.inr rfl)]
     exact not_false
   · have hv_not_in : v ∉ pe.refs := fun hc => hvr (Decidable.not_not.mp (hv hc))
     simp only [delete_ref_node]
     by_cases hur : u = r
-    · rw [hur, if_neg (fun ⟨_, h⟩ => hvr h), if_pos (Or.inl rfl)]
+    · rw [hur, ite_eq_right (fun ⟨_, h⟩ => hvr h), ite_eq_left (Or.inl rfl)]
       exact not_false
-    · rw [if_neg (fun ⟨h, _⟩ => hur h), if_neg (not_or.mpr ⟨hur, hvr⟩)]
+    · rw [ite_eq_right (fun ⟨h, _⟩ => hur h), ite_eq_right (not_or.mpr ⟨hur, hvr⟩)]
       exact h_to u v p hv_not_in hvroot huv
 
 /-- update_with_extension preserves paths_from_non_member_empty (requires hx_tracked). -/
@@ -1310,11 +1310,11 @@ lemma update_with_extension_paths_from_non_member (z x : Aref) (path : List Path
     | inl hx_in => intro heq; exact hu_notin (heq ▸ hx_in)
     | inr hx_z => intro heq; exact hu_ne_z (heq ▸ hx_z)
   have hnotboth : ¬(u = z ∧ v = z) := by intro ⟨h, _⟩; exact hu_ne_z h
-  rw [if_neg hnotboth]
+  rw [ite_eq_right hnotboth]
   by_cases hvz : v = z
-  · rw [if_pos hvz]
+  · rw [ite_eq_left hvz]
     exact no_match_extend path (fun q => h_from u x q hu_notin huroot hu_ne_x) p'
-  · rw [if_neg hvz, if_neg hu_ne_z]
+  · rw [ite_eq_right hvz, ite_eq_right hu_ne_z]
     exact h_from u v p' hu_notin huroot huv
 
 /-- update_with_extension preserves paths_to_non_member_empty (requires hx_tracked). -/
@@ -1346,11 +1346,11 @@ lemma update_with_extension_paths_to_non_member (z x : Aref) (path : List PathEl
     | inl hx_in => intro heq; exact hv_notin (heq ▸ hx_in)
     | inr hx_z => intro heq; exact hv_ne_z (heq ▸ hx_z)
   have hnotboth : ¬(u = z ∧ v = z) := by intro ⟨_, h⟩; exact hv_ne_z h
-  rw [if_neg hnotboth, if_neg hv_ne_z]
+  rw [ite_eq_right hnotboth, ite_eq_right hv_ne_z]
   by_cases huz : u = z
-  · rw [if_pos huz]
+  · rw [ite_eq_left huz]
     exact no_match_der path (fun q => h_to x v q hv_notin hvroot hv_ne_x.symm) p'
-  · rw [if_neg huz]
+  · rw [ite_eq_right huz]
     exact h_to u v p' hv_notin hvroot huv
 
 /-- consume_ref_transfer preserves paths_from_non_member_empty -/
@@ -1494,13 +1494,13 @@ lemma extend_with_star_paths_from_non_member (target source : Aref) (pe : PathEn
     | inl h => intro heq; exact hu_notin (heq ▸ h)
     | inr h => intro heq; exact hu_ne_target (heq ▸ h)
   simp only [extend_with_star]
-  rw [if_neg (fun ⟨h, _⟩ => hu_ne_target h)]
+  rw [ite_eq_right (fun ⟨h, _⟩ => hu_ne_target h)]
   by_cases hvt : v = target
-  · rw [if_pos hvt]
+  · rw [ite_eq_left hvt]
     intro hp; simp only [interpret_regex] at hp
     obtain ⟨p1, _, _, h1, _⟩ := hp
     exact h_from u source p1 hu_notin huroot hu_ne_source h1
-  · rw [if_neg hvt, if_neg hu_ne_target]
+  · rw [ite_eq_right hvt, ite_eq_right hu_ne_target]
     exact h_from u v p hu_notin huroot huv
 
 /-- extend_with_star preserves paths_to_non_member_empty (requires source tracked). -/
@@ -1529,11 +1529,11 @@ lemma extend_with_star_paths_to_non_member (target source : Aref) (pe : PathEnv)
     | inl h => intro heq; exact hv_notin (heq ▸ h)
     | inr h => intro heq; exact hv_ne_target (heq ▸ h)
   simp only [extend_with_star]
-  rw [if_neg (fun ⟨_, h⟩ => hv_ne_target h), if_neg hv_ne_target]
+  rw [ite_eq_right (fun ⟨_, h⟩ => hv_ne_target h), ite_eq_right hv_ne_target]
   by_cases hut : u = target
-  · rw [if_pos hut]
+  · rw [ite_eq_left hut]
     exact fun ⟨p1, _, _, hp1, _⟩ => h_to source v p1 hv_notin hvroot hv_ne_source.symm hp1
-  · rw [if_neg hut]
+  · rw [ite_eq_right hut]
     exact h_to u v p hv_notin hvroot huv
 
 /-- extend_with_star preserves self_loop_only_empty. -/
@@ -1544,7 +1544,7 @@ lemma extend_with_star_self_loop_only_empty (target source : Aref) (pe : PathEnv
   simp only [extend_with_star] at hip
   by_cases hut : u = target
   · rw [hut] at hip; simp only [and_self, ↓reduceIte, interpret_regex] at hip; exact hip
-  · rw [if_neg (fun ⟨h, _⟩ => hut h), if_neg hut, if_neg hut] at hip
+  · rw [ite_eq_right (fun ⟨h, _⟩ => hut h), ite_eq_right hut, ite_eq_right hut] at hip
     exact hsl u p hip
 
 /-- update_with_extension preserves self_loop_only_empty. -/
@@ -1556,7 +1556,7 @@ lemma update_with_extension_self_loop_only_empty (z x : Aref) (path : List PathE
   simp only [update_with_extension] at hip
   by_cases huz : u = z
   · rw [huz] at hip; simp only [and_self, ↓reduceIte, interpret_regex] at hip; exact hip
-  · rw [if_neg (fun ⟨h, _⟩ => huz h), if_neg huz, if_neg huz] at hip
+  · rw [ite_eq_right (fun ⟨h, _⟩ => huz h), ite_eq_right huz, ite_eq_right huz] at hip
     exact hsl u p hip
 
 /-- extend_with_star refs are monotone: old refs ⊆ new refs. -/
@@ -1606,13 +1606,13 @@ lemma extend_with_star_no_outbound_paths_from_non_member (target source : Aref) 
     | inl h => intro heq; exact hu_notin (heq ▸ h)
     | inr h => intro heq; exact hu_ne_target (heq ▸ h)
   simp only [extend_with_star_no_outbound]
-  rw [if_neg (fun ⟨h, _⟩ => hu_ne_target h)]
+  rw [ite_eq_right (fun ⟨h, _⟩ => hu_ne_target h)]
   by_cases hvt : v = target
-  · rw [if_pos hvt]
+  · rw [ite_eq_left hvt]
     intro hp; simp only [interpret_regex] at hp
     obtain ⟨p1, _, _, h1, _⟩ := hp
     exact h_from u source p1 hu_notin huroot hu_ne_source h1
-  · rw [if_neg hvt, if_neg hu_ne_target]
+  · rw [ite_eq_right hvt, ite_eq_right hu_ne_target]
     exact h_from u v p hu_notin huroot huv
 
 /-- extend_with_star_no_outbound preserves paths_to_non_member_empty. -/
@@ -1637,11 +1637,11 @@ lemma extend_with_star_no_outbound_paths_to_non_member (target source : Aref) (p
   intro u v p hv hvroot huv
   obtain ⟨hv_ne_target, hv_notin⟩ := hmem_ext v hv
   simp only [extend_with_star_no_outbound]
-  rw [if_neg (fun ⟨_, h⟩ => hv_ne_target h), if_neg hv_ne_target]
+  rw [ite_eq_right (fun ⟨_, h⟩ => hv_ne_target h), ite_eq_right hv_ne_target]
   by_cases hut : u = target
   · -- outbound from target is Regex.empty — trivially no match
-    rw [if_pos hut]; exact fun h => nomatch h
-  · rw [if_neg hut]
+    rw [ite_eq_left hut]; exact fun h => nomatch h
+  · rw [ite_eq_right hut]
     exact h_to u v p hv_notin hvroot huv
 
 /-- extend_with_star_no_outbound preserves self_loop_only_empty. -/
@@ -1652,7 +1652,7 @@ lemma extend_with_star_no_outbound_self_loop_only_empty (target source : Aref) (
   simp only [extend_with_star_no_outbound] at hip
   by_cases hut : u = target
   · rw [hut] at hip; simp only [and_self, ↓reduceIte, interpret_regex] at hip; exact hip
-  · rw [if_neg (fun ⟨h, _⟩ => hut h), if_neg hut, if_neg hut] at hip
+  · rw [ite_eq_right (fun ⟨h, _⟩ => hut h), ite_eq_right hut, ite_eq_right hut] at hip
     exact hsl u p hip
 
 /-- extend_with_star_no_outbound refs are monotone: old refs ⊆ new refs. -/

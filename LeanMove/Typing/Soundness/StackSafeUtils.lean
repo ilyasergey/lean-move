@@ -1323,7 +1323,7 @@ lemma paramRefKeys_sublist (params : List (Var × MoveType)) (args : List Value)
       | basic _ => exact ih as'
       | ref bt r bk =>
         cases a with
-        | ref _ _ => exact List.Sublist.cons₂ _ (ih as')
+        | ref _ _ => exact List.Sublist.cons_cons _ (ih as')
         | int _ => exact List.Sublist.cons _ (ih as')
         | bool _ => exact List.Sublist.cons _ (ih as')
         | unit => exact List.Sublist.cons _ (ih as')

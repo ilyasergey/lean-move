@@ -9,9 +9,9 @@ package «lean-move» where
   -- add any additional package configuration options here
 
 require batteries from
-    git "https://github.com/leanprover-community/batteries" @ "v4.27.0"
+    git "https://github.com/leanprover-community/batteries" @ "v4.36.0"
 require mathlib from
-    git "https://github.com/leanprover-community/mathlib4.git" @ "v4.27.0"
+    git "https://github.com/leanprover-community/mathlib4.git" @ "v4.36.0"
 
 -- Default target: everything (core + examples + runtime tests + parsing tests)
 -- Build with: lake build
@@ -103,4 +103,3 @@ lean_lib «runtime» where
 lean_lib «parsing» where
   srcDir := "LeanMove/Tests/Parsing"
   roots := #[`AllParseTests]
-

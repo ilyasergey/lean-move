@@ -284,7 +284,7 @@ lemma ret_mutable_writable_bool_sound (env : TypeEnv) (as : List Site) :
   have hmem := lookup_mem_entries env.siteEnv b (.ref bt' r' bk') hlook_b
   have hentry := hall (b, .ref bt' r' bk') hmem
   simp only at hentry
-  rw [if_neg (by exact fun hmem => hb hmem)] at hentry
+  rw [ite_eq_right (by exact fun hmem => hb hmem)] at hentry
   have := only_matches_empty_sound _ hentry p
   rw [simplify_preserves_semantics] at this
   exact this hp
@@ -302,7 +302,7 @@ lemma ret_mutable_no_aliases_bool_sound (env : TypeEnv) (as : List Site) :
   have hall := List.all_eq_true.mp ha₁'
   have ha₂' := hall a₂ ha₂
   simp only [bne_iff_ne] at ha₂'
-  rw [if_pos hne] at ha₂'
+  rw [ite_eq_left hne] at ha₂'
   simp only [hlook₂] at ha₂'
   have := is_empty_sound _ ha₂' p
   rw [simplify_preserves_semantics] at this
